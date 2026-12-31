@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Тольяттинское затмение</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/style.css" />
+  <body>
+    <canvas id="sky"></canvas><canvas id="planet" width="800" height="440" aria-hidden="true"></canvas>
+    <div id="cosmos" aria-hidden="true">
+      <div id="head">
+        <img src="./portrait.png" alt="" />
+        <div class="emotion"></div>
+        <canvas id="features" width="512" height="820"></canvas>
+        <span id="mouth"></span>
+      </div>
+    </div>
+    <canvas id="world"></canvas>
+    <div id="shade"></div>
+    <header>
+      <nav>
+        <button id="sound" aria-label="Включить звук"></button
+        ><button id="full" aria-label="На весь экран"></button>
+      </nav>
+    </header>
+    <main>
+      <form id="setup" class="panel">
+        <h2>Участники <small id="count"></small></h2>
+        <div id="entries"></div>
+        <button type="button" id="add">＋　Добавить участника</button>
+        <button class="primary">
+          <svg viewBox="0 0 20 20">
+            <path d="M4 3 Q4 1 6 2 L17 9 Q19 10 17 11 L6 18 Q4 19 4 17Z" fill="currentColor" /></svg
+          >Начать заезд
+        </button>
+      </form>
+      <div id="track">
+        <div id="mapNumber" class="overline"></div>
+        <h1 id="mapName"></h1>
+        <div class="meta">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 6v6l4 2" /></svg
+          ><span id="duration"></span> <i></i
+          ><button id="select">
+            <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg
+            >Выбрать карту
+          </button>
+        </div>
+      </div>
+    </main>
+    <section id="live" class="panel" hidden>
+      <h2 id="timer"></h2>
+      <div id="section"></div>
+      <div id="mood" hidden>
+        <div class="emotion"></div>
+        <div><strong></strong><span></span></div>
+      </div>
+      <div id="ranking"></div>
+      <button id="stop">Завершить заезд</button>
+    </section>
+    <div id="countdown"></div>
+    <dialog id="maps" class="panel">
+      <h2>Выбор карты<button class="close" aria-label="Закрыть">×</button></h2>
+      <div id="choices"></div>
+    </dialog>
+    <dialog id="result" class="panel">
+      <h2>Порядок финиша</h2>
+      <div id="order"></div>
+      <button id="repeat" class="primary">Ещё заезд</button><button id="back">К участникам</button>
+    </dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

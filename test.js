@@ -1,0 +1,183 @@
+import { maps } from './maps.js'
+import assert from 'node:assert/strict'
+import { chooseTarget, clearRoad, updatePhase } from './phases.js'
+import { simulateFree, enter, slot, thickness } from './free.js'
+import { createRace, advance, step, radius } from './race.js'
+for (const n of [2, 4, 6, 12, 30]) {
+  const times = []
+  for (let i = 0; i < 5; i++) {
+    const race = createRace(
+      Array.from({ length: n }, (_, j) => String(j)),
+      maps[0],
+    )
+    while (race.finish.length < n && race.time < 220) advance(race)
+    assert.equal(new Set(race.finish).size, n)
+    for (const [j, b] of race.finish.entries()) {
+      assert(b.s >= race.map.length && b.time <= race.time + step)
+      if (j) assert(b.time >= race.finish[j - 1].time)
+    }
+    times.push(Math.round(race.time))
+  }
+  const average = times.reduce((a, b) => a + b) / times.length
+  assert(average > 125 && average < 175)
+  console.log(n, times)
+}
+
+// Check the painted rectangle independently of the contact solver on every bend.
+const map = maps[0]
+const race = createRace(
+  Array.from({ length: 24 }, (_, i) => String(i)),
+  map,
+  false,
+)
+for (const b of race.balls) b.phase = b.id * 2.4
+const bars = map.obstacles.filter((o) => o.arm)
+const hits = new Set()
+const slitPasses = new Set()
+const turns = map.funnels.map(() => race.balls.map(() => ({ angle: null, total: 0 })))
+const exits = map.funnels.map(() => new Set())
+let slowed = 0
+const branches = map.forks.map(() => new Set())
+const crossed = map.wheels.map(() => new Set())
+assert.equal(crossed.length, 2)
+const passed = map.disks.map(() => new Set())
+let captures = 0,
+  boosts = 0,
+  impacts = 0
+const effects = new Set()
+while (race.finish.length < race.balls.length && race.time < 220) {
+  advance(race)
+  const e = race.event
+  if (e && !effects.has(e) && e.hit) {
+    effects.add(e)
+    if (e.kind === 2) {
+      assert(clearRoad(map, e.s))
+      assert(map.width(e.s) - Math.abs(e.x) >= 1.149)
+      assert(map.obstacles.every((o) => Math.abs(o.s - e.s) >= (o.arm || 0) + o.r + 3))
+      assert.equal(e.target.s, e.s)
+      captures++
+    }
+    if (e.kind === 1 && e.target.boost > race.time) boosts++
+    if (e.kind === 0 && race.balls.some((b) => b.stun > race.time && b.v < 0)) impacts++
+  }
+  for (const ball of race.balls) {
+    for (const [i, wheel] of map.wheels.entries()) {
+      const ds = ball.s - wheel.s
+      if (Math.abs(ds) > wheel.depth / 2) continue
+      const a = wheel.phase + race.time * wheel.speed
+      const x = ball.x * Math.cos(a) + (radius - wheel.height - 0.105 * ds) * Math.sin(a)
+      assert(Math.abs(x) + radius <= wheel.gap / 2 + 1e-6, 'ball outside wheel slit')
+      if (ball.old < wheel.s && ds >= 0) crossed[i].add(ball.id)
+    }
+    if (ball.slow) slowed++
+    if (ball.free) {
+      const { pos, section } = ball.free
+      if (section.hole) {
+        const index = map.funnels.indexOf(section)
+        if (pos.y < -section.depth) {
+          exits[index].add(ball.id)
+          assert(Math.hypot(pos.x, pos.z) <= section.hole + 0.01)
+        } else {
+          const stat = turns[index][ball.id]
+          const angle = Math.atan2(pos.x, pos.z)
+          const delta = angle - (stat.angle ?? angle)
+          stat.total += Math.atan2(Math.sin(delta), Math.cos(delta)) / (2 * Math.PI)
+          stat.angle = angle
+        }
+      } else
+        for (const disk of section.disks) {
+          const y = pos.y + disk.s - section.start
+          if (y > 0 || y < -thickness) continue
+          const a = Math.atan2(pos.x, pos.z) - disk.phase - race.time * disk.speed
+          const angle = Math.abs(Math.asin(Math.sin(1.5 * a))) / 1.5
+          const clearance = Math.hypot(pos.x, pos.z) * Math.sin(slot / 2 - angle)
+          assert(clearance >= radius - 0.003, 'ball outside rotating slot')
+          passed[map.disks.indexOf(disk)].add(ball.id)
+        }
+    }
+    for (const [i, start] of map.forks.entries()) {
+      if (ball.s >= start + 44 && ball.old < start + 44) {
+        assert(ball.lane * ball.x >= radius)
+        branches[i].add(ball.lane)
+      }
+    }
+  }
+  for (const bar of bars) {
+    const c = Math.cos(bar.speed * race.time),
+      h = Math.sin(bar.speed * race.time)
+    for (const ball of race.balls) {
+      const ds = ball.s - bar.s
+      if (Math.abs(ds) > bar.arm + radius + bar.r) continue
+      const dx = map.center(ball.s) + ball.x - map.center(bar.s) - bar.x
+      const along = Math.abs(c * dx + h * ds)
+      const across = Math.abs(c * ds - h * dx)
+      let endDistance = Math.max(0, along - bar.arm)
+      if (bar.gap && along > bar.gap[0] && along < bar.gap[1]) {
+        endDistance = Math.min(along - bar.gap[0], bar.gap[1] - along)
+        if (across < 0.1) slitPasses.add(bar)
+      }
+      const gap = Math.hypot(endDistance, Math.max(0, across - bar.r))
+      assert(gap >= radius - 0.003, `Spinner at ${bar.s} overlapped ball ${ball.id} at ${race.time}s`)
+      if (gap < radius + 0.001) hits.add(bar)
+    }
+  }
+}
+assert.equal(race.finish.length, race.balls.length)
+assert.equal(hits.size, bars.length)
+assert.equal(slitPasses.size, 2)
+for (const ids of exits) assert.equal(ids.size, race.balls.length)
+for (const group of turns)
+  assert(group.reduce((sum, t) => sum + Math.abs(t.total), 0) > 3 * group.length)
+assert(slowed > 0)
+for (const sides of branches) assert.equal(sides.size, 2)
+for (const ids of [...passed, ...crossed]) assert.equal(ids.size, race.balls.length)
+assert(captures > 0 && boosts > 0 && impacts > 0)
+console.log({ captures, boosts, impacts })
+
+// A head-on collision must transfer momentum on both surfaces.
+for (const section of map.freeSections) {
+  const pair = createRace(['A', 'B'], map, false).balls
+  for (const [i, b] of pair.entries()) {
+    const side = i ? 1 : -1
+    enter(b, section)
+    b.free.pos.set(side * 0.65, 1, 5)
+    b.free.vel.set(-side * 3, 0, 0)
+  }
+  simulateFree(pair, 0, step)
+  assert(pair[0].free.vel.x < 0 && pair[1].free.vel.x > 0)
+}
+const choices = [0, 0, 0]
+for (let i = 0; i < 1000; i++) choices[chooseTarget([0, 1, 2], (i + 0.5) / 1000)]++
+assert.deepEqual(choices, [100, 100, 800])
+assert.equal(chooseTarget([1], 0), 1)
+const closePack = { time: 49, balls: [{ s: 21 }, { s: 20 }, { s: 20.5 }] }
+updatePhase(closePack)
+assert.equal(closePack.event.target, closePack.balls[1])
+const slick = createRace(['A', 'B'], map, false)
+slick.time = 21
+slick.phase = 3
+slick.next = 24
+slick.event = { s: 13, x: 0, start: 20, kind: 3 }
+for (const [i, b] of slick.balls.entries()) Object.assign(b, { x: i * 4, s: 11, v: 12 })
+for (let i = 0; i < 48; i++) advance(slick)
+assert(slick.balls[0].v < slick.balls[1].v * 0.35)
+
+const trap = createRace(['Second', 'First'], map, false)
+trap.time = 34
+const [second, first] = trap.balls
+Object.assign(first, { s: 17, x: 0, v: 13 })
+Object.assign(second, { s: 15, x: 3, v: 13 })
+advance(trap)
+assert.equal(trap.event.target, first)
+assert(trap.event.s > first.s)
+for (let i = 0; i < 60 && !trap.event.hit; i++) advance(trap)
+assert(trap.event.hit)
+const caught = trap.time
+const spot = first.s
+while (trap.event && trap.time < caught + 2) {
+  assert.equal(first.s, spot)
+  assert.equal(first.v, 0)
+  advance(trap)
+}
+assert(Math.abs(trap.time - caught - 1.5) <= step + 1e-8)
+assert(first.s > spot && second.s > first.s)
