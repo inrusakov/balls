@@ -218,3 +218,20 @@ for (const side of [-1, 0, 1]) {
     assert(Math.abs(after - before) < 0.025, `Rail corner at ${s}`)
   }
 }
+
+// A continuous rail can still make a tight S-turn. Bound the total heading
+// change over ten units, including the inner and outer rails of both loops.
+for (const side of [-1, 1]) {
+  for (const outer of [false, true]) {
+    const x = (s) => map.center(s) + side * (map.split(s) + (outer ? map.width(s) : 0))
+    const heading = (s) => Math.atan((x(s + 0.25) - x(s - 0.25)) * 2) * 180 / Math.PI
+    for (let s = 0; s <= map.length; s += 0.5) {
+      if (map.freeSections.some((f) => s >= f.start - 5.25 && s <= f.landing + 5.25)) continue
+      const fork = map.forks.some((a) => s >= a - 6 && s <= a + map.forkLength + 6)
+      assert(Math.abs(heading(s)) < (fork ? 21 : 14), `Excessive lateral slope at ${s}`)
+      const turn = Math.abs(heading(s + 5) - heading(s - 5))
+      assert(turn < (fork ? 16 : 10), `Tight bend at ${s}`)
+      if (s >= 431 && s <= 458) assert.equal(heading(s), 0)
+    }
+  }
+}

@@ -10,6 +10,7 @@ const drops = [140, 950].map((start) => ({
 }))
 const disks = drops.flatMap((d) => d.disks)
 const forks = [286, 718]
+const forkLength = 110
 const funnels = [570, 1266].map((start, i) => ({
   start,
   landing: start + 88,
@@ -49,7 +50,7 @@ const sections = [
   [65, 106],
   [182, 235],
   ...drops.map(({ start, landing }) => [start - 8, landing]),
-  ...forks.map((s) => [s, s + 88]),
+  ...forks.map((s) => [s, s + forkLength]),
   [plinko.start, plinko.end],
   ...funnels.map((f) => [f.start, f.landing]),
 ]
@@ -59,21 +60,16 @@ const clamp = (t) => Math.max(0, Math.min(1, t))
 const ease = (t) => t ** 3 * (10 + t * (6 * t - 15))
 const bends = [
   // Start, end, lateral position at the exit.
-  [4, 28, -4],
-  [106, 132, -9],
-  [158, 182, -5],
-  [374, 401, 0],
-  [435, 454, -2],
-  [480, 500, -5],
-  [548, 570, -8],
-  [806, 839, -1],
-  [865, 942, -20],
-  [968, 1020, -9],
-  [1050, 1106, 3],
-  [1136, 1186, -8],
-  [1220, 1266, -17],
-  [1354, 1428, 1],
-  [1454, 1502, -9],
+  // Leave short connections straight, including the arch at s=444.
+  [4, 28, -1.4],
+  [106, 132, -3],
+  [865, 942, -13],
+  [988, 1020, -10.5],
+  [1050, 1106, -4],
+  [1136, 1186, 1],
+  [1220, 1266, 5],
+  [1354, 1428, -4],
+  [1454, 1502, -8],
 ]
 function center(s) {
   let x = 0
@@ -92,7 +88,7 @@ function ramp(x, r) {
   const t = (x + r) / (2 * r)
   return r * t ** 3 * (2 - t)
 }
-const blend = 5
+const blend = 9
 const boardSlope = -1.32
 const boardFall = -Math.sin(boardSlope) - 0.105
 const boardRun = 1 - Math.cos(boardSlope)
@@ -144,9 +140,12 @@ for (let i = 0; i < 10; i++) {
 function split(s) {
   for (const start of forks) {
     const t = s - start
-    if (t >= 0 && t <= 88) {
-      const drift = (7 / 44) * (ramp(t - 22, 4) - ramp(t - 66, 4))
-      return 2.8 * smooth(clamp(t / 22)) + drift - 9.8 * smooth(clamp((t - 66) / 22))
+    if (t >= 0 && t <= forkLength) {
+      // Spread the sideways drift over the loop and ease back over 44 units.
+      const drift = (7 / 44) * (ramp(t - 22, 10) - ramp(t - 66, 10))
+      const entry = 1.6 * ease(clamp(t / 30))
+      const merge = 8.6 * ease(clamp((t - 66) / (forkLength - 66)))
+      return entry + drift - merge
     }
   }
   return 0
@@ -194,6 +193,7 @@ const eclipse = {
   disks,
   drops,
   forks,
+  forkLength,
   plinko,
   funnels,
   freeSections,
@@ -208,16 +208,10 @@ const eclipse = {
   center,
   width: (s) => {
     for (const d of drops)
-      if (s >= d.landing && s < d.landing + 16)
-        return outer - (outer - 5.4) * ease((s - d.landing) / 16)
+      if (s >= d.landing && s < d.landing + 22)
+        return outer - (outer - 5.4) * ease((s - d.landing) / 22)
     const board = Math.min(s - plinko.start, plinko.end - s)
-    if (board > -16) return 5.4 + 1.6 * ease(clamp(1 + board / 16))
-    for (const [a, b] of bends) {
-      if (s <= a) break
-      if (b - a >= 40 && s < b && !drops.some((d) => d.landing === a))
-        return 5.4 - 0.85 * Math.sin(Math.PI * (s - a) / (b - a)) ** 4
-    }
-    return 5.4
+    return 5.4 + 1.6 * ease(clamp(1 + board / 20))
   },
 }
 

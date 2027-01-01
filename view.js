@@ -154,8 +154,8 @@ export function view(canvas, map) {
       cursor = landing
     } else {
       track(cursor, start)
-      for (const lane of [-1, 1]) track(start, start + 88, lane)
-      cursor = start + 88
+      for (const lane of [-1, 1]) track(start, start + map.forkLength, lane)
+      cursor = start + map.forkLength
     }
   }
   track(cursor, map.length + 24)
@@ -176,7 +176,8 @@ export function view(canvas, map) {
     return g
   }
   for (let s = 12; s < map.length; s += 54) {
-    if (map.sections.some(([a, b]) => s >= a - 3 && s <= b + 3)) continue
+    // Leave short connectors between stages unobstructed.
+    if (map.sections.some(([a, b]) => s >= a - 10 && s <= b + 10)) continue
     const gate = group(s)
 
     for (const side of [-1, 1]) {

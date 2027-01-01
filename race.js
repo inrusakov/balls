@@ -166,12 +166,12 @@ export function advance(race) {
     }
     for (const start of map.forks) {
       const d = b.s - start
-      if (d >= 0 && d < 88) {
+      if (d >= 0 && d < map.forkLength) {
         b.lane ||= Math.sign(b.x) || 1
         if (d >= 14 && d < 66) {
           b.v = Math.max(b.v, Math.sqrt(24 ** 2 - 2 * 12 * 7 * (1 - Math.cos(map.tilt(b.s)))))
         }
-      } else if (d >= 88 && d < 90) b.lane = 0
+      } else if (d >= map.forkLength && d < map.forkLength + 2) b.lane = 0
     }
     b.x += b.u * step
     b.s += b.v * step
