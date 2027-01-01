@@ -162,6 +162,22 @@ function landscape(c, w, h, p) {
   }
   c.globalAlpha = 1
 }
+function carrot(c, x, y, size, time) {
+  c.save()
+  c.translate(x, y + Math.sin(time * 6) * 3)
+  c.scale(size, size)
+  c.rotate(0.55)
+  c.lineWidth = 1.6
+  c.shadowColor = '#fff59a'
+  c.shadowBlur = 12
+  ellipse(c, 0, 0, 17, 17, '#fff7b1bc', '#fff')
+  c.shadowBlur = 0
+  for (const a of [-0.7, 0, 0.7]) ellipse(c, 7 * Math.sin(a), -12, 3, 7, '#86dd46', '#225d38', a)
+  shape(c, 'M-9 -4 Q-9 -11 0 -10 Q10 -10 9 -4 Q6 8 1 15 Q-2 17 -9 -4Z', '#ff8427', '#913613')
+  shape(c, 'M-7 -3 L-1 -3 M7 1 L2 1 M-3 6 L0 6', '#ffce57', '#a94716')
+  ellipse(c, -4, -7, 3, 1.3, '#fff3b7', null)
+  c.restore()
+}
 export function meadow(canvas, race) {
   const c = canvas.getContext('2d')
   const w = canvas.clientWidth,
@@ -221,6 +237,13 @@ export function meadow(canvas, race) {
   c.textAlign = 'center'
   for (const b of balls) {
     const [x, y] = point(b)
+    const boosted = time < b.boostUntil && !b.time
+    for (const item of race.carrots) {
+      if (item.eaten || item.id !== b.id || item.s - b.s > 40) continue
+      const nose = x + 42 * scale
+      const ahead = Math.min(w - 22 - nose, (item.s - b.s) * zoom)
+      carrot(c, nose + ahead, y - 32 * scale, Math.min(1.3, Math.max(0.45, scale)), time)
+    }
     c.save()
     c.translate(x, y)
     c.scale(scale, scale)
@@ -230,6 +253,14 @@ export function meadow(canvas, race) {
         const a = (b.stride / 10 + k * 0.25) % 1
         ellipse(c, -22 - a * 42, -4 - a * 7, 6 * (1 - a), 4 * (1 - a), '#fff2cdab', null)
       }
+    if (boosted) {
+      for (let i = 0; i < 5; i++) {
+        const a = (time * 4 + i * 0.37) % 1
+        pill(c, -85 - a * 42, -45 + i * 9, 56 + a * 20, 3, i % 2 ? '#fff9c1' : '#ff922d')
+      }
+      c.shadowColor = '#ffef55'
+      c.shadowBlur = 16
+    }
     pony(c, b.id, b.stride, !b.time && b.speed > 1)
     if (b.effect) {
       c.strokeStyle = b.effect.color
@@ -246,7 +277,7 @@ export function meadow(canvas, race) {
     if (lane < 23) continue
     const font = Math.min(16, Math.max(10, lane * 0.145))
     c.font = '800 ' + font + 'px "Manrope Variable", sans-serif'
-    const title = b.name + (b.effect && lane > 72 ? ' · ' + b.effect.name : '')
+    const title = b.name + (boosted ? '  ×2' : b.effect && lane > 72 ? ' · ' + b.effect.name : '')
     const width = Math.min(area * 0.43, Math.max(46, c.measureText(title).width + 18))
     const labelX = Math.max(left + width / 2 + 2, Math.min(w - width / 2 - 2, x))
     const labelY = lane < 62 ? y - lane * 0.38 : y - scale * 80
@@ -258,7 +289,7 @@ export function meadow(canvas, race) {
           : x - scale * 68 - width / 2
         : labelX
     pill(c, labelPos - width / 2, labelY - font - 2, width, font + 7, '#26172be8')
-    c.fillStyle = b.effect?.color || 'white'
+    c.fillStyle = boosted ? '#ffdb69' : b.effect?.color || 'white'
     c.fillText(title, labelPos, labelY, width - 10)
     pill(c, labelPos - width * 0.39, labelY + 3, width * 0.78 * b.charge, 3, colorFor(b.id))
     c.globalAlpha = 1

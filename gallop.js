@@ -1,4 +1,5 @@
 export const distance = 1000
+export const boostSeconds = 2.5
 export const spells = [
   { name: 'Оглушение', color: '#ffce42', duration: 0.83, speed: 0 },
   { name: 'Мороз', color: '#79edff', duration: 2.1, speed: 0.48 },
@@ -16,13 +17,24 @@ export function createGallop(names, random = Math.random) {
     speed: 0,
     phase: random() * 6.28,
     stride: 0,
-    charge: random() * 0.72,
+    charge: random() * 0.64,
+    delay: 0.82 + random() * 0.36,
+    ready: null,
+    boostUntil: 0,
     effect: null,
     immune: 0,
     pace: 0,
     next: 0,
   }))
-  return { balls, random, time: 0, finish: [], shots: [], hits: 0 }
+  // One independent chance per field for the entire race, not per horse.
+  const carrots = [285, 780]
+    .filter(() => random() < 0.35)
+    .map((start) => ({
+      id: Math.floor(random() * balls.length),
+      s: start + random() * 115,
+      eaten: false,
+    }))
+  return { balls, random, time: 0, finish: [], shots: [], hits: 0, carrots, nextCast: 3 + random() * 2 }
 }
 
 function cast(race, caster, lead) {
@@ -37,6 +49,9 @@ function cast(race, caster, lead) {
   shots.push({ caster, target, spell, start: time, end: time + 0.58 })
   target.immune = time + 0.58 + spell.duration + 1.65
   caster.charge = 0
+  caster.ready = null
+  caster.delay = 0.82 + random() * 0.36
+  race.nextCast = time + 0.75 + random() * 0.46 + 2.5 / balls.length
 }
 export function runGallop(race, dt) {
   const { balls, random, finish } = race
@@ -44,12 +59,15 @@ export function runGallop(race, dt) {
   const lead = balls.reduce((v, b) => (b.time ? v : Math.max(v, b.s)), 0)
   while (race.shots.length && race.shots[0].end <= time) {
     const { target, spell } = race.shots.shift()
-    if (!target.time) {
+    if (!target.time && target.boostUntil <= time) {
       target.effect = spell
       target.until = time + spell.duration
       race.hits++
     }
   }
+  let caster
+  // With a shared casting interval, large fields lose less time to spells.
+  const base = 13.6 + Math.min(1.5, 10 / balls.length)
   for (const b of balls) {
     if (b.time) continue
     if (b.until <= time) b.effect = null
@@ -58,15 +76,30 @@ export function runGallop(race, dt) {
       b.next = time + 1.5 + random() * 2
     }
     const gap = Math.max(0, lead - b.s)
-    b.charge = Math.min(1, b.charge + dt / cooldown(gap))
-    if (b.charge === 1 && time > 3 && b.effect?.speed !== 0 && time >= (b.retry || 0)) {
-      cast(race, b, lead)
-      b.retry = time + 0.2 + random() * 0.2
+    b.charge = Math.min(1, b.charge + dt / (cooldown(gap) * b.delay))
+    if (b.charge === 1) {
+      b.ready ??= time + random() * 0.4
+      if (
+        time >= race.nextCast &&
+        time >= b.ready &&
+        b.effect?.speed !== 0 &&
+        (!caster || b.ready < caster.ready)
+      )
+        caster = b
     }
-    const pace = 15.6 + b.pace + 0.55 * Math.sin(time * 1.6 + b.phase) + Math.min(3, gap * 0.072)
-    b.speed += (pace * (b.effect?.speed ?? 1) - b.speed) * Math.min(1, dt * 11)
+    const pace = base + b.pace + 0.55 * Math.sin(time * 1.6 + b.phase) + Math.min(3, gap * 0.072)
+    const multiplier = time < b.boostUntil ? 2 : (b.effect?.speed ?? 1)
+    b.speed += (pace * multiplier - b.speed) * Math.min(1, dt * 11)
     b.stride += b.speed * dt * 1.13
     b.s += b.speed * dt
+    for (const item of race.carrots) {
+      if (!item.eaten && item.id === b.id && b.s >= item.s) {
+        item.eaten = true
+        b.boostUntil = time + boostSeconds
+        b.effect = null
+        b.immune = Math.max(b.immune, b.boostUntil)
+      }
+    }
     if (b.s >= distance) {
       b.time = time - (b.s - distance) / b.speed
       b.s = distance
@@ -74,5 +107,11 @@ export function runGallop(race, dt) {
       finish.push(b)
       finish.sort((a, b) => a.time - b.time)
     }
+  }
+  if (caster && !caster.time) {
+    // When everyone else is immune, retry without occupying the next turn.
+    race.nextCast = time + 0.12
+    cast(race, caster, lead)
+    if (caster.ready !== null) caster.ready = time + 0.3
   }
 }

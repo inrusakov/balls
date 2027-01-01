@@ -755,20 +755,11 @@ body.running #shade {
 }
 body:not(.running) :is(#world, #cosmos, .labels, .shot, #planet),
 .horses :is(#world, #cosmos, .labels, .shot, #planet),
-.running header h1,
 body:not(.horses) #finishArt {
   display: none;
 }
 body:not(.running) #shade {
   background: linear-gradient(180deg, #0d092344, #09061e77 46%, #090716dd);
-}
-header h1 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 auto 0 0;
-  font-size: clamp(17px, 2vw, 26px);
-  font-weight: 650;
 }
 body:not(.running) header {
   width: min(100%, 1230px);
@@ -820,10 +811,20 @@ main {
     linear-gradient(90deg, #14092af7, #14092aa1 35%, transparent 68%),
     url('./orbs.webp') center / cover;
 }
+#horses {
+  justify-content: flex-end;
+  gap: 2px;
+  padding-bottom: 16px;
+}
 #horses:before {
   background:
-    linear-gradient(90deg, #0a222af5, #10263da6 34%, transparent 66%),
-    url('./cover.webp') center / cover;
+    linear-gradient(0deg, #100d23ef, transparent 56%),
+    url('./pony.webp') center / cover;
+}
+#horses small {
+  position: absolute;
+  bottom: 18px;
+  right: 16px;
 }
 .mode strong {
   font: 650 clamp(22px, 2.7vw, 36px) 'Unbounded Variable';
@@ -923,15 +924,6 @@ main {
   body:not(.running) header {
     padding: 14px 16px;
   }
-  header h1 {
-    font-size: clamp(13px, 3.8vw, 19px);
-    gap: 6px;
-    max-width: 65%;
-  }
-  header h1 svg {
-    width: 32px;
-    flex: none;
-  }
   main {
     padding: 80px 15px 20px;
     grid-template-columns: 1fr;
@@ -955,8 +947,7 @@ main {
     gap: 2px;
     border-radius: 16px;
   }
-  .mode:before,
-  #horses:before {
+  .mode:before {
     background-position: 78% center;
   }
   .mode:after {
@@ -970,7 +961,29 @@ main {
     font-size: clamp(15px, 4.3vw, 20px);
   }
   .mode span:not(.pick) {
-    display: none;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  #horses:before {
+    background:
+      url('./pony.webp') center top / 100% auto no-repeat,
+      #17132c;
+  }
+  #horses {
+    padding-bottom: 10px;
+  }
+  #horses small {
+    position: static;
+  }
+  .mode {
+    min-height: 156px;
+  }
+  .mode:after {
+    background: linear-gradient(transparent 28%, #0e0926fa 65%);
+  }
+  #horses .pick {
+    left: 4px;
+    top: 3px;
   }
   .mode small {
     font-size: 12px;

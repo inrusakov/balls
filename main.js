@@ -172,7 +172,16 @@ function ranking(id, balls) {
       row.prepend(String(i + 1))
       const name = document.createElement('span')
       name.textContent = b.name
-      row.append(name, b.time ? b.time.toFixed(2) + ' с' : horses ? (b.effect?.name ?? '') : '')
+      row.append(
+        name,
+        b.time
+          ? b.time.toFixed(2) + ' с'
+          : horses
+            ? race.time < b.boostUntil
+              ? '×2'
+              : (b.effect?.name ?? '')
+            : '',
+      )
       return row
     }),
   )

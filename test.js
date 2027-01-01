@@ -281,15 +281,23 @@ for (const n of [2, 4, 10, 30, 60]) {
       Array.from({ length: n }, (_, i) => 'Horse ' + i),
       random,
     )
+    let lastCast = -Infinity
+    assert(r.carrots.length <= 2)
     while (r.finish.length < n && r.time < 90) {
       runGallop(r, step)
       for (const shot of r.shots) {
+        if (shot.start !== lastCast) {
+          assert(shot.start - lastCast >= 0.75)
+          lastCast = shot.start
+        }
+        assert.equal(r.shots.length, 1)
         assert.notEqual(shot.target, shot.caster)
         seen.add(shot.spell)
       }
     }
     assert.equal(new Set(r.finish).size, n)
     assert(r.hits >= n)
+    assert(r.carrots.every((item) => item.eaten))
     assert(r.finish.every((b, i) => b.s === distance && (!i || b.time >= r.finish[i - 1].time)))
     times.push(Math.round(r.time))
   }
@@ -297,3 +305,19 @@ for (const n of [2, 4, 10, 30, 60]) {
   assert(Math.abs(times.reduce((a, b) => a + b) / times.length - 72) < 4)
   console.log('Скачки', n, times)
 }
+
+const snack = createGallop(['A', 'B'], () => 0.1)
+assert.equal(snack.carrots.length, 2)
+assert.equal(createGallop(['A', 'B'], () => 0.9).carrots.length, 0)
+const [lucky, other] = snack.balls
+lucky.s = other.s = snack.carrots[0].s
+runGallop(snack, step)
+assert(lucky.boostUntil > snack.time && other.boostUntil === 0)
+for (let i = 0; i < 120; i++) {
+  other.s = lucky.s
+  runGallop(snack, step)
+}
+assert(Math.abs(lucky.speed / other.speed - 2) < 0.001)
+const end = lucky.boostUntil
+while (snack.time < end + 0.1) runGallop(snack, step)
+assert.equal(lucky.boostUntil, end)
