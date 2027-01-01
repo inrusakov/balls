@@ -39,8 +39,13 @@ export function lobby(modes, app) {
     $('prompt').close()
     screen('gate')
   }
+  let lastList,
+    listRequest = 0
   function showRooms(rows) {
     if ($('browse').hidden) return
+    const snapshot = JSON.stringify(rows)
+    if (snapshot === lastList) return
+    lastList = snapshot
     $('rooms').replaceChildren(
       ...rows.map((r) => {
         const title = $(r.mode).querySelector('strong').textContent
@@ -53,15 +58,16 @@ export function lobby(modes, app) {
   }
   async function send(op, args = {}) {
     const previous = auth
+    const request = op === 'list' ? ++listRequest : null
     try {
       const res = await fetch('/api/room', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ op, ...auth, ...args }),
-        signal: AbortSignal.timeout(10000),
+        signal: globalThis.AbortSignal?.timeout?.(10000),
       })
       const data = await res.json()
-      if (previous !== auth) return
+      if (previous !== auth || (request && request !== listRequest)) return
       if (!res.ok) {
         if (res.status === 410 && auth) clear()
         notify(data.error)
@@ -172,6 +178,8 @@ export function lobby(modes, app) {
   $('cancel').onclick = () => $('prompt').close()
   $('make').onclick = () => ask('create')
   $('enter').onclick = () => {
+    lastList = null
+    $('rooms').textContent = 'Загрузка…'
     screen('browse')
     send('list')
   }
@@ -201,6 +209,9 @@ export function lobby(modes, app) {
     quit()
   }
   screen('gate')
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !$('browse').hidden) send('list')
+  })
   async function poll() {
     if (auth) await send('poll')
     else if (!$('browse').hidden) await send('list')

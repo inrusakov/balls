@@ -16,10 +16,6 @@
       <button id="enter"><span>Войти</span></button>
       <button id="make"><span>Создать</span></button>
     </section>
-    <section id="browse" class="panel" hidden>
-      <h2>Активные лобби <button id="home">Назад</button></h2>
-      <div id="rooms">Загрузка…</div>
-    </section>
     <dialog id="prompt" class="panel">
       <form id="credentials">
         <h2 id="heading"></h2>
@@ -63,6 +59,10 @@
     <canvas id="meadow" hidden></canvas>
     <div id="colosseum" hidden><canvas id="pit"></canvas><canvas id="badges"></canvas></div>
     <div id="shade"></div>
+    <section id="browse" class="panel" hidden>
+      <h2>Активные лобби <button id="home">Назад</button></h2>
+      <div id="rooms" aria-live="polite">Загрузка…</div>
+    </section>
     <header>
       <nav>
         <button id="sound" aria-label="Включить звук"></button

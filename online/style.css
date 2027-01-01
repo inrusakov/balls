@@ -70,7 +70,16 @@
 }
 #browse {
   position: relative;
-  margin: 10svh auto;
+  z-index: 3;
+  margin: 6svh auto;
+  padding: clamp(14px, 5vw, 24px);
+  max-height: 88svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#browse h2 {
+  gap: 8px;
+  font-size: clamp(15px, 4.8vw, 20px);
 }
 #rooms button,
 #bar button,
