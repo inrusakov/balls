@@ -102,8 +102,12 @@ export function view(canvas, map) {
       for (const [x, y] of [
         [x1, y1],
         [x2, y2],
-      ])
-        vertices.push(...position((lane ? (x + lane) / 2 : x) * map.width(s), s, y, lane))
+      ]) {
+        const inner = lane && x * lane < 0
+        const scale = inner ? map.divider(s) : 1
+        const offset = (lane ? (x + lane) / 2 : x) * map.width(s)
+        vertices.push(...position(offset * scale, s, y * scale, lane))
+      }
       uv.push(0, (s - start) / tile, 1, (s - start) / tile)
       const n = i * 2
       if (i) indices.push(n - 2, n - 1, n, n, n - 1, n + 1)

@@ -181,8 +181,8 @@ function tick(now) {
     if (n !== lastTick) beep(n ? 440 : 880)
     lastTick = n
     $('countdown').textContent = n || ''
-    buffer = Math.max(0, -remaining)
-  } else buffer += dt
+    buffer = Math.min(0.05, Math.max(0, -remaining))
+  } else buffer += Math.min(dt, 0.05) // Avoid skipping entire sections after a suspended frame.
   while (buffer >= step && race.finish.length < race.balls.length) {
     advance(race)
     buffer -= step

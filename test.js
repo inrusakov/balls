@@ -235,3 +235,23 @@ for (const side of [-1, 1]) {
     }
   }
 }
+
+// No connector may shift the road sideways, including either side of the bars.
+for (let i = 0; i <= map.length * 10; i++) {
+  const s = i / 10
+  assert.equal(map.center(s), 0)
+  if (!map.forks.some((a) => s > a && s < a + map.forkLength)) assert.equal(map.split(s), 0)
+}
+for (const start of map.forks) {
+  const trial = createRace(['Center'], map, false)
+  const b = trial.balls[0]
+  Object.assign(b, { s: start - 0.02, v: 13, x: 0, phase: 0 })
+  let last = b.x
+  for (let i = 0; i < 180 && b.s < start + 14; i++) {
+    advance(trial)
+    const worldX = b.x + Math.sign(b.x) * map.split(b.s)
+    assert(Math.abs(worldX - last) < 0.08, 'Sudden sideways jump at lane entry')
+    last = worldX
+  }
+  assert(b.s >= start + 14 && Math.abs(b.x) >= radius)
+}

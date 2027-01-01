@@ -168,8 +168,9 @@ export function advance(race) {
       const d = b.s - start
       if (d >= 0 && d < map.forkLength) {
         b.lane ||= Math.sign(b.x) || 1
-        if (d >= 14 && d < 66) {
-          b.v = Math.max(b.v, Math.sqrt(24 ** 2 - 2 * 12 * 7 * (1 - Math.cos(map.tilt(b.s)))))
+        if (d >= 6 && d < 66) {
+          const speed = Math.sqrt(24 ** 2 - 2 * 12 * 7 * (1 - Math.cos(map.tilt(b.s))))
+          b.v = Math.max(b.v, Math.min(speed, b.v + 50 * step))
         }
       } else if (d >= map.forkLength && d < map.forkLength + 2) b.lane = 0
     }
@@ -191,8 +192,9 @@ export function advance(race) {
       enter(b, section)
       continue
     }
-    if (b.lane && b.x * b.lane < radius) {
-      b.x = radius * b.lane
+    const clearance = b.lane ? radius * map.divider(b.s) : 0
+    if (b.lane && b.x * b.lane < clearance) {
+      b.x = clearance * b.lane
       b.u = Math.abs(b.u) * 0.7 * b.lane
     }
     for (const o of map.obstacles) {

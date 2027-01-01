@@ -56,29 +56,12 @@ const sections = [
 ]
 const smooth = (t) => t * t * (3 - 2 * t)
 const clamp = (t) => Math.max(0, Math.min(1, t))
-// Straight decks joined by bends with zero slope and curvature at both ends.
+// All stages share one axis. Only the two loop lanes separate.
 const ease = (t) => t ** 3 * (10 + t * (6 * t - 15))
-const bends = [
-  // Start, end, lateral position at the exit.
-  // Leave short connections straight, including the arch at s=444.
-  [4, 28, -1.4],
-  [106, 132, -3],
-  [865, 942, -13],
-  [988, 1020, -10.5],
-  [1050, 1106, -4],
-  [1136, 1186, 1],
-  [1220, 1266, 5],
-  [1354, 1428, -4],
-  [1454, 1502, -8],
-]
-function center(s) {
-  let x = 0
-  for (const [a, b, target] of bends) {
-    if (s <= a) break
-    if (s < b) return x + (target - x) * ease((s - a) / (b - a))
-    x = target
-  }
-  return x
+function divider(s) {
+  for (const start of forks)
+    if (s >= start && s <= start + forkLength) return smooth(clamp((s - start) / 8))
+  return 0
 }
 
 // Integral of smoothstep across [-r, r], matching the linear path beyond it.
@@ -143,7 +126,7 @@ function split(s) {
     if (t >= 0 && t <= forkLength) {
       // Spread the sideways drift over the loop and ease back over 44 units.
       const drift = (7 / 44) * (ramp(t - 22, 10) - ramp(t - 66, 10))
-      const entry = 1.6 * ease(clamp(t / 30))
+      const entry = 1.6 * ease(clamp((t - 8) / 22))
       const merge = 8.6 * ease(clamp((t - 66) / (forkLength - 66)))
       return entry + drift - merge
     }
@@ -205,7 +188,8 @@ const eclipse = {
   duration: '2 мин 30 сек',
   length: 1502,
   obstacles,
-  center,
+  center: () => 0,
+  divider,
   width: (s) => {
     for (const d of drops)
       if (s >= d.landing && s < d.landing + 22)
