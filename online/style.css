@@ -1,0 +1,262 @@
+#gate {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  z-index: 10;
+  background: #100929;
+}
+#gate button {
+  container-type: size;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  transform: none;
+  background: var(--picture) center/100% 100%;
+}
+#enter {
+  --picture: url('./portal-1.webp');
+}
+#make {
+  --picture: url('./portal-0.webp');
+}
+#gate button:before,
+#gate button:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+#gate button:before {
+  backdrop-filter: blur(40px);
+}
+#gate button:after {
+  background: var(--picture) center/min(135cqw, 82cqh) auto no-repeat;
+  mask-image: radial-gradient(ellipse min(70cqw, 41cqh) min(97cqw, 56cqh) at center, black 74%, transparent);
+  transition: transform 0.35s;
+}
+#gate span {
+  position: absolute;
+  top: min(72%, calc(50% + 44cqw));
+  font:
+    680 min(10cqw, 7cqh)/1.1 'Unbounded Variable',
+    sans-serif;
+  letter-spacing: -0.045em;
+  text-shadow: 0 6px 26px #16082466;
+}
+#gate button:focus-visible {
+  outline-offset: -6px;
+}
+@media (hover: hover) {
+  #gate button:hover {
+    filter: brightness(1.09);
+  }
+  #gate button:hover:after {
+    transform: translateY(-1.5%) scale(1.03);
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  #gate {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+}
+#browse,
+#prompt {
+  width: min(420px, 94vw);
+  padding: 24px;
+  color: white;
+}
+#browse {
+  position: relative;
+  margin: 10svh auto;
+}
+#rooms button,
+#bar button,
+#home,
+#cancel,
+#plus,
+#pad button,
+#actions button,
+#error button {
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: #ffffff13;
+  font:
+    700 14px 'Manrope Variable',
+    sans-serif;
+}
+#rooms button {
+  width: 100%;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  min-height: 54px;
+}
+#cancel {
+  margin: 12px auto 0;
+}
+#prompt input,
+#bot input {
+  padding: 14px;
+  background: #ffffff11;
+  border-radius: 12px;
+  border: 1px solid #ffffff26;
+}
+#nickname {
+  width: 100%;
+}
+#code {
+  text-align: center;
+  margin-top: 18px;
+}
+#pin {
+  display: block;
+  width: 208px;
+  margin: 12px auto;
+  font: 24px monospace;
+  letter-spacing: 37px;
+  padding: 11px 0 11px 18px;
+  background: repeating-linear-gradient(90deg, #ffffff15 0 48px, transparent 48px 52px);
+  border: 0;
+}
+#pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#pad button {
+  font-size: 20px;
+}
+#issue {
+  color: #ffa5bb;
+}
+#toast {
+  position: fixed;
+  z-index: 20;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #301e48;
+  color: white;
+  padding: 13px;
+  border-radius: 14px;
+}
+main {
+  width: min(100%, 1040px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding-top: 100px;
+  align-content: start;
+}
+#bar,
+#bot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#bot {
+  margin: 14px 0;
+}
+#modes {
+  grid-row: 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto repeat(2, 1fr);
+}
+#modes h2 {
+  grid-column: 1/-1;
+}
+.mode {
+  min-height: 138px;
+}
+.mode strong {
+  font-size: clamp(16px, 3cqw, 26px);
+}
+#arena strong {
+  font-size: clamp(15px, 2.4cqw, 22px);
+}
+.mode:disabled {
+  cursor: default;
+  filter: none;
+}
+#members {
+  max-height: 32dvh;
+  overflow: auto;
+}
+#members .line {
+  font-size: 14px;
+}
+#actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0 10px;
+}
+#actions span {
+  grid-column: 1/-1;
+  font-size: 12px;
+  color: #d9ceff;
+}
+#actions button {
+  font-size: 12px;
+  padding: 9px 2px;
+  background: #7753c8;
+}
+#actions button:disabled {
+  opacity: 0.55;
+}
+#actions button:nth-child(4):last-child {
+  grid-column: 1/-1;
+}
+.running #live {
+  z-index: 4;
+}
+@media (max-width: 780px) {
+  main {
+    padding-top: 68px;
+  }
+  #modes {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto repeat(4, 1fr);
+  }
+  .mode {
+    min-height: 100px;
+  }
+  .mode strong {
+    font-size: 5.1cqw;
+  }
+  #arena strong {
+    font-size: 4.2cqw;
+  }
+  #actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 3px 0;
+  }
+  #actions span {
+    width: 100%;
+    font-size: 10px;
+  }
+  #actions button {
+    flex: 1;
+    padding: 8px 1px;
+    font-size: clamp(10px, 2.9vw, 13px);
+  }
+  body.running #live:has(#actions:not([hidden])) {
+    top: auto;
+    bottom: 4px;
+    height: auto;
+    max-height: 34dvh;
+  }
+  body.running #live:has(#actions:not([hidden])) #ranking {
+    max-height: max(30px, calc(34dvh - 152px));
+    overflow: auto;
+  }
+  body.arena.running:has(#actions:not([hidden])) #colosseum {
+    bottom: 34dvh;
+  }
+  body.evolution.running:has(#actions:not([hidden])) #pond {
+    height: calc(65dvh - 44px);
+  }
+}

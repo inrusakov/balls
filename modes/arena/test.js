@@ -16,7 +16,7 @@ for (const n of [2, 3, 4, 6, 12, 24, 40]) {
         for (const b of r.balls) if (b.action?.hit) foes[b.id].add(b.action.target.id)
     }
     if (n === 4) assert(foes.every((set) => set.size > 1))
-    assert(r.time >= 60 && r.time <= 79)
+    assert(r.time >= 55 && r.time <= 85)
     for (let i = 2; i < n; i++) assert(r.finish[i - 1].fell >= r.finish[i].fell)
     assert(r.volleys.every((v) => Math.abs(v.end - v.start - 3) < 1e-8))
     assert.equal(r.throws, n * 2)

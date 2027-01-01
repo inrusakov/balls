@@ -107,17 +107,35 @@ function barrage(r, live) {
   const t = r.time
   if (t + 1e-8 >= commands[r.volleys.length]) {
     const target = live[Math.floor(r.random() * live.length)]
-    r.volleys.push({ x: target.x, z: target.z, start: t, end: t + 3, done: false, hits: [] })
+    const kind = r.decide?.(3) ?? Math.floor(r.random() * 3)
+    const width = (r.field.x * 2) / 3
+    const strip = width * Math.max(-1, Math.min(1, Math.round(target.x / width)))
+    r.volleys.push({
+      kind,
+      width,
+      strip,
+      x: target.x,
+      z: target.z,
+      start: t,
+      end: t + 3,
+      done: false,
+      hits: [],
+    })
   }
   const v = r.volleys.at(-1)
   if (!v || v.done) return
-  if (t + 1e-8 < v.end) return v
+  if (t + 1e-8 < v.end) return v.kind ? undefined : v
   v.done = true
   // Resolve simultaneous hits in health order so a lethal volley can leave a survivor.
-  for (const a of live.filter((a) => dist(a, v) <= zoneRadius).sort((a, b) => a.hp - b.hp)) {
+  for (const a of live
+    .filter(
+      (a) =>
+        v.kind === 1 || (v.kind === 2 ? Math.abs(a.x - v.strip) <= v.width / 2 : dist(a, v) <= zoneRadius),
+    )
+    .sort((a, b) => a.hp - b.hp)) {
     if (r.alive === 1) break
     v.hits.push(a.id)
-    damage(r, null, a, 10, Math.atan2(a.x - v.x, a.z - v.z))
+    damage(r, null, a, v.kind === 1 ? 6 : v.kind === 2 ? 13 : 10, Math.atan2(a.x - v.x, a.z - v.z))
   }
 }
 function escape(r, b, v) {

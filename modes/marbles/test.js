@@ -155,6 +155,7 @@ assert.equal(closePack.event.target, closePack.balls[1])
 const slick = createRace(['A', 'B'], map, false)
 slick.time = 21
 slick.phase = 3
+slick.round = 1
 slick.next = 24
 slick.event = { s: 13, x: 0, start: 20, kind: 3 }
 for (const [i, b] of slick.balls.entries()) Object.assign(b, { x: i * 4, s: 11, v: 12 })

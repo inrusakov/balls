@@ -8,9 +8,9 @@ export const arena = {
   stopLabel: 'Завершить бой',
   againLabel: 'Ещё бой',
   resultLabel: 'Время в бою',
-  create(names) {
-    const pit = $('pit')
-    return create(names, Math.random, pit.clientWidth / Math.max(1, pit.clientHeight))
+  create(names, random = Math.random, aspect) {
+    const pit = aspect ? null : $('pit')
+    return create(names, random, aspect ?? pit.clientWidth / Math.max(1, pit.clientHeight))
   },
   advance,
   step,
@@ -26,7 +26,10 @@ export const arena = {
     r.won
       ? 'Победа'
       : (r.volleys.at(-1)?.done === false
-          ? 'Залп через ' + Math.ceil(r.volleys.at(-1).end - r.time) + ' с'
+          ? ['Залп', 'Молния', 'Землетрясение'][r.volleys.at(-1).kind || 0] +
+            ' через ' +
+            Math.ceil(r.volleys.at(-1).end - r.time) +
+            ' с'
           : r.time < 7
             ? 'Схватка'
             : r.time < 46

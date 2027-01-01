@@ -4,10 +4,10 @@
 
 | Режим | Исходники и инструкция | Готовая сборка | Запуск |
 | --- | --- | --- | --- |
-| Шарики | [modes/marbles](modes/marbles/) | `dist/marbles/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/marbles/index.html) |
-| Скачки · Коныки Стойца | [modes/horses](modes/horses/) | `dist/horses/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/horses/index.html) |
-| Бой гладиаторов · Арена Седоклитора | [modes/arena](modes/arena/) | `dist/arena/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/arena/index.html) |
-| Эволюция · Питательная маслушка | [modes/evolution](modes/evolution/) | `dist/evolution/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/evolution/index.html) |
+| Шарики | [modes/marbles](modes/marbles/) | `dist/client/marbles/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/marbles/index.html) |
+| Скачки · Коныки Стойца | [modes/horses](modes/horses/) | `dist/client/horses/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/horses/index.html) |
+| Бой гладиаторов · Арена Седоклитора | [modes/arena](modes/arena/) | `dist/client/arena/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/arena/index.html) |
+| Эволюция · Питательная маслушка | [modes/evolution](modes/evolution/) | `dist/client/evolution/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/evolution/index.html) |
 
 ## Как забрать один режим
 
@@ -46,7 +46,7 @@ document.querySelector('iframe').src = '/horses/index.html#' + params
 | Команда | Результат |
 | --- | --- |
 | `npm run dev` | Общее меню и четыре игры для разработки |
-| `npm run build` | Меню в `dist/` и четыре самостоятельные сборки в подкаталогах |
+| `npm run build` | Сервер в `dist/server/`, меню в `dist/client/` и четыре самостоятельные сборки в подкаталогах |
 | `npm run build:horses` | Только скачки |
 | `npm run build:marbles` | Только шарики |
 | `npm run build:arena` | Только арена |
@@ -59,3 +59,11 @@ document.querySelector('iframe').src = '/horses/index.html#' + params
 Логику конкретной игры меняйте внутри её папки. `mode.js` предоставляет создание игры, шаг симуляции, отрисовку, аватары и обработку завершения. Модули режимов не импортируют друг друга.
 
 Корневые `main.js`, `index.html` и `style.css` задают общее меню. В `player.js` и `base.css` находятся список участников, таймер, звук, результаты и базовые стили. После изменения этих двух файлов выполните `npm run sync:ui` и закоммитьте обновлённые копии вместе с ними. Это позволяет извлекать любую игру без внешних ссылок на корневую папку.
+
+## Сетевая игра
+
+В корне используйте Node.js 24. Команда `npm run dev` запускает меню и API с временной базой SQLite. Для проверки откройте две независимые вкладки. Создайте лобби в одной, войдите под другим именем во второй. Боты добавляются в лобби по имени. Если человек один, все действия автоматические.
+
+Для сетевой публикации нужны Worker из `dist/server/index.js`, статические файлы из `dist/client` и D1 с привязкой `DB`. Примените миграции из `drizzle/`. Отдельные игры по-прежнему работают без сервера.
+
+В `online/server.js` находятся проверка пароля, состав комнаты и журнал действий. Клиенты воспроизводят игру с общим начальным числом и фиксированным шагом. Действия вступают в силу с задержкой 900 мс. Когда гость уходит, его заменяет бот. При потере связи замена происходит через 40 секунд, а при потере создателя комната закрывается. При выходе создателя к выбору режимов комната остаётся открытой для следующей партии.

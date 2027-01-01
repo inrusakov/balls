@@ -8,8 +8,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --base=./ && npm run build:marbles && npm run build:horses && npm run build:arena && npm run build:evolution",
-    "test": "node sync-ui.js --check && npm run test:marbles && npm run test:horses && npm run test:arena && npm run test:evolution",
+    "build": "vite build --base=./ && npm run build:marbles && npm run build:horses && npm run build:arena && npm run build:evolution && node online/build.js",
+    "test": "node sync-ui.js --check && npm run test:marbles && npm run test:horses && npm run test:arena && npm run test:evolution && node online/test.js",
     "test:marbles": "node modes/marbles/test.js",
     "build:marbles": "vite build modes/marbles --base=./ --outDir ../../dist/marbles --emptyOutDir",
     "test:horses": "node modes/horses/test.js",
@@ -18,6 +18,11 @@
     "test:arena": "node modes/arena/test.js",
     "build:arena": "vite build modes/arena --base=./ --outDir ../../dist/arena --emptyOutDir",
     "build:evolution": "vite build modes/evolution --base=./ --outDir ../../dist/evolution --emptyOutDir",
-    "test:evolution": "node modes/evolution/test.js"
+    "test:evolution": "node modes/evolution/test.js",
+    "db:generate": "drizzle-kit generate"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.10",
+    "drizzle-orm": "0.45.2"
   }
 }

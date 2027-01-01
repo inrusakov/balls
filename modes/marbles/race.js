@@ -22,7 +22,7 @@ export function colorFor(id) {
   return colors[id] ?? `hsl(${(id * 137.508) % 360}, 90%, 62%)`
 }
 
-export function createRace(names, map, shuffle = true) {
+export function createRace(names, map, shuffle = true, random = Math.random) {
   const balls = names.map((name, id) => {
     const row = Math.floor(id / 6)
     return {
@@ -32,18 +32,18 @@ export function createRace(names, map, shuffle = true) {
       s: -row * 1.6,
       v: 0,
       u: 0,
-      phase: Math.random() * Math.PI * 2,
+      phase: random() * Math.PI * 2,
     }
   })
   if (shuffle) {
     for (let i = balls.length - 1; i > 0; i--) {
       const a = balls[i],
-        b = balls[Math.floor(Math.random() * (i + 1))]
+        b = balls[Math.floor(random() * (i + 1))]
       ;[a.x, b.x] = [b.x, a.x]
       ;[a.s, b.s] = [b.s, a.s]
     }
   }
-  return { map, balls, time: 0, finish: [], phase: -1 }
+  return { random, map, balls, time: 0, finish: [], phase: -1 }
 }
 
 // Coordinates follow the slope. u is lateral speed and v is downhill speed.

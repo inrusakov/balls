@@ -16,8 +16,8 @@ export const evolution = {
   stop() {
     pond().hidden = true
   },
-  create(names) {
-    return create(names, Math.random, pond().clientWidth / pond().clientHeight)
+  create(names, random = Math.random, aspect) {
+    return create(names, random, aspect ?? pond().clientWidth / pond().clientHeight)
   },
   render: (r) => draw(pond(), r),
   region: (r) =>

@@ -165,6 +165,10 @@ export function draw(canvas, r) {
   const base = Math.min((w - 2 * pad) / r.w, (h - 2 * pad) / r.h)
   const xs = live.map((b) => b.x),
     ys = live.map((b) => b.y)
+  if (r.buff) {
+    xs.push(r.buff.x)
+    ys.push(r.buff.y)
+  }
   const lo = Math.min(...xs),
     hi = Math.max(...xs),
     up = Math.min(...ys),
@@ -198,6 +202,20 @@ export function draw(canvas, r) {
       y = h - ((i * 73.9 + t * (3 + (i % 6))) % h)
     oval(c, x, y, 1 + (i % 4), 1 + (i % 4), '#a4efff28')
   }
+  function badge(x, y, k) {
+    c.save()
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.font = '18px sans-serif'
+    const color = ['#ff8663', '#6adfff', '#7affac'][k]
+    c.shadowColor = color
+    c.shadowBlur = 14
+    oval(c, x, y, 17, 17, color)
+    oval(c, x, y, 14, 14, '#10203e')
+    c.fillText(['🐾', '🛡️', '🩹'][k], x, y)
+    c.restore()
+  }
+  if (r.buff) badge(X(r.buff.x), Y(r.buff.y), r.buff.kind)
   for (const f of r.food) {
     if (f.ready > t) continue
     const x = X(f.x),
@@ -223,6 +241,8 @@ export function draw(canvas, r) {
       c.globalAlpha = 1
     }
     cell(c, b, x, y, s, t)
+    const k = ['claw', 'armor', 'regen'].findIndex((key) => b[key] > t)
+    if (k >= 0) badge(x + s * 0.7, y + s * 0.7, k)
   }
   c.textAlign = 'center'
   for (const e of r.effects) {

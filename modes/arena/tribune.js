@@ -95,7 +95,7 @@ export function court(scene, radius) {
     head.rotation.y = 0.27 * Math.sin(t * 0.68)
     const v = r.volleys.at(-1)
     warning.visible = arrows.visible = false
-    if (v) {
+    if (v && !v.kind) {
       const remaining = v.end - t
       warning.visible = !v.done
       warning.position.set(v.x, 0.03, v.z)

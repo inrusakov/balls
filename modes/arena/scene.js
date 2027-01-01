@@ -367,6 +367,64 @@ export function createView(canvas, overlay) {
       g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis)
     }
     renderer.render(scene, camera)
+    const v = r.volleys.at(-1)
+    if (v?.kind && t < v.end + 0.75) {
+      c.save()
+      const age = t - v.end
+      c.lineJoin = 'round'
+      c.lineWidth = 2
+      c.shadowBlur = 10
+      if (v.kind === 1) {
+        c.shadowColor = c.strokeStyle = '#75eaff'
+        for (const b of r.balls.filter((b) => !b.dead || v.hits.includes(b.id))) {
+          const [x, y] = project(b.x, 1, b.z)
+          c.beginPath()
+          if (age < 0) c.arc(x, y, 12 + 4 * Math.sin(t * 18), 0, tau)
+          else {
+            c.moveTo(...project(0, 4, -r.field.z))
+            for (let i = 1; i <= 16; i++) {
+              const u = i / 16
+              c.lineTo(
+                ...project(
+                  b.x * u + Math.sin(i * 12.7 + Math.floor(t * 23)) * 0.5 * (i < 16),
+                  4 - 3 * u + Math.sin(u * Math.PI) * 2,
+                  -r.field.z * (1 - u) + b.z * u,
+                ),
+              )
+            }
+          }
+          c.stroke()
+        }
+      } else {
+        c.shadowColor = c.strokeStyle = '#ffae45'
+        c.fillStyle = age < 0 ? '#ff7b2244' : '#ffc35c88'
+        c.beginPath()
+        for (const [x, z] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ])
+          c.lineTo(...project(v.strip + (x * v.width) / 2, 0, z * r.field.z))
+        c.closePath()
+        c.fill()
+        c.stroke()
+        c.strokeStyle = '#642415'
+        for (let j = -1; j <= 1; j++) {
+          c.beginPath()
+          for (let i = 0; i < Math.min(41, age * 100); i++)
+            c.lineTo(
+              ...project(
+                v.strip + v.width * (j * 0.3 + 0.11 * Math.sin(i * 4 + j)),
+                0.04,
+                r.field.z * (i / 20 - 1),
+              ),
+            )
+          c.stroke()
+        }
+      }
+      c.restore()
+    }
     spray = spray.filter((a) => {
       a.vy -= 15 * dt
       a.x += a.vx * dt

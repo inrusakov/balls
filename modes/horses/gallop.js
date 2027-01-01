@@ -29,12 +29,19 @@ export function createGallop(names, random = Math.random) {
     next: 0,
   }))
   return {
-    balls, random, time: 0, finish: [], shots: [], hits: 0,
-    carrots: [], nextCarrot: carrotInterval, nextCast: 3 + random() * 2,
+    balls,
+    random,
+    time: 0,
+    finish: [],
+    shots: [],
+    hits: 0,
+    carrots: [],
+    nextCarrot: carrotInterval,
+    nextCast: 3 + random() * 2,
   }
 }
 
-function cast(race, caster, lead) {
+function cast(race, caster, lead, selected) {
   const { balls, time, random, shots } = race
   const gap = lead - caster.s
   const targets = balls.filter((b) => b !== caster && !b.time && b.immune <= time)
@@ -42,9 +49,10 @@ function cast(race, caster, lead) {
   const weights = targets.map((b) => weight(gap, lead - b.s))
   let roll = random() * weights.reduce((a, b) => a + b, 0)
   const target = targets.find((b, i) => (roll -= weights[i]) <= 0) || targets.at(-1)
-  const spell = spells[Math.floor(random() * spells.length)]
+  const spell = selected ?? spells[Math.floor(random() * spells.length)]
   shots.push({ caster, target, spell, start: time, end: time + 0.58 })
   target.immune = time + 0.58 + spell.duration + 1.65
+  if (selected) return true
   caster.charge = 0
   caster.ready = null
   caster.delay = 0.82 + random() * 0.36
@@ -82,8 +90,16 @@ export function runGallop(race, dt) {
       b.next = time + 1.5 + random() * 2
     }
     const gap = Math.max(0, lead - b.s)
-    b.charge = Math.min(1, b.charge + dt / (cooldown(gap) * b.delay))
-    if (b.charge === 1) {
+    if (b.stock?.length < 2 || !b.stock) b.charge = Math.min(1, b.charge + dt / (cooldown(gap) * b.delay))
+    if (b.stock) {
+      if (b.charge === 1 && b.stock.length < 2) {
+        b.stock.push({ serial: ++b.serial, spell: spells[Math.floor(random() * 3)] })
+        b.charge = 0
+        b.delay = 0.82 + random() * 0.36
+      }
+      const next = b.stock.find((s) => !b.manual || s.used)
+      if (next && cast(race, b, lead, next.spell)) b.stock.splice(b.stock.indexOf(next), 1)
+    } else if (b.charge === 1) {
       b.ready ??= time + random() * 0.4
       if (
         time >= race.nextCast &&

@@ -44,11 +44,8 @@ export function create(names, random = Math.random, aspect = 1.45) {
     }
   })
   const r = { w, h, random, balls, time: 0, alive: n, finish: [], effects: [], food: [] }
-  for (let i = 0; i < Math.max(108, n * 6); i++) {
-    const f = {}
-    seed(r, f)
-    r.food.push(f)
-  }
+  r.nextFood = 0.15
+  r.nextBuff = 12
   return r
 }
 function gain(b, p, h, t) {
@@ -79,6 +76,7 @@ export function consume(r, b, prey) {
   if (--r.alive === 1) r.won = r.time
 }
 function target(r, b, live) {
+  if (r.buff) return r.buff
   let aim,
     score = Infinity
   for (const a of live) {
@@ -89,20 +87,18 @@ function target(r, b, live) {
       aim = a
     }
   }
-  const hunt =
-    r.time >= 36 || (r.time > 12 && b.power >= 24 && score < 150 + (r.time - 12) * 13 + 100 * b.temper)
-  if (hunt) return aim
+  if (score < radius(b.power) + radius(aim.power) + 50) return aim
   let food
   score = Infinity
   for (const f of r.food) {
-    if (f.ready > r.time) continue
+    if (f.eaten) continue
     const cost = distance(b, f) / (f.value === 3 ? 1.45 : 1)
     if (cost < score) {
       score = cost
       food = f
     }
   }
-  return food ?? aim
+  return score < 350 ? food : aim
 }
 export function advance(r, dt = step) {
   const t = (r.time += dt)
@@ -115,12 +111,27 @@ export function advance(r, dt = step) {
     }
     return
   }
+  if (t >= r.nextFood && t < 55) {
+    const f = {}
+    seed(r, f)
+    r.food.push(f)
+    r.nextFood = t + (0.12 + 0.0014 * t * t) / Math.max(1, r.balls.length / 5)
+  }
+  if (t >= r.nextBuff && t < 59 && !r.buff) {
+    r.buff = {
+      kind: r.decide?.(3) ?? Math.floor(r.random() * 3),
+      x: r.w * (0.2 + 0.6 * r.random()),
+      y: r.h * (0.2 + 0.6 * r.random()),
+    }
+    r.nextBuff += 16
+  }
   const live = r.balls.filter((b) => !b.dead)
   for (const b of live) {
     if (b.dead || r.won) continue
-    if (t >= b.think || b.aim?.dead || b.aim?.ready > t) {
+    if (b.regen > t) b.hp = Math.min(b.max, b.hp + dt * 4)
+    if (t >= b.think || b.aim?.dead || b.aim?.eaten || (r.buff && b.aim !== r.buff)) {
       b.aim = target(r, b, live)
-      b.think = t + 0.28 + r.random() * 0.38
+      b.think = t + 0.12 + r.random() * 0.12
     }
     const a = b.aim
     const hunting = a.id !== undefined
@@ -138,21 +149,28 @@ export function advance(r, dt = step) {
     b.x = clamp(b.x + b.vx * dt, 36, r.w - 36)
     b.y = clamp(b.y + b.vy * dt, 36, r.h - 36)
     if (!hunting && d < reach) {
+      a.eaten = true
+      if (a === r.buff) {
+        b[['claw', 'armor', 'regen'][a.kind]] = t + 10
+        b.grow = t
+        r.buff = null
+        continue
+      }
       gain(b, a.value, 2 * a.value, t)
       b.food += a.value
       b.bite = t
       r.effects.push({ x: a.x, y: a.y, start: t, kind: 'food', value: a.value })
-      seed(r, a)
-      a.ready = t + 2 + r.random() * 4
     } else if (near && t >= b.next && Math.cos(angle) > 0.55) {
       b.bite = t
-      b.next = t + 0.86 + r.random() * 0.48
+      b.next = t + 1.14 + r.random() * 0.48
       const damage = Math.max(
         1,
         Math.round(
-          (2 + 0.055 * b.power) *
+          (3.8 + 0.7 * level(b.power) + 0.035 * b.power) *
+            (b.claw > t ? 1.6 : 1) *
+            (a.armor > t ? 0.55 : 1) *
             (0.72 + r.random() * 0.62) *
-            (Math.min(1, 0.43 + 0.055 * (r.balls.length - 2)) +
+            (Math.min(1, 0.41 + 0.043 * (r.balls.length - 2)) +
               Math.max(0, t - 55) ** 2 * (0.014 + 0.001 * r.balls.length)),
         ),
       )
@@ -164,6 +182,7 @@ export function advance(r, dt = step) {
       if (a.hp <= 0) consume(r, b, a)
     }
   }
+  r.food = r.food.filter((f) => !f.eaten)
   for (const b of live)
     if (!b.dead) {
       for (const a of live) {

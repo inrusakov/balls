@@ -10,7 +10,7 @@ export const marbles = {
   startLabel: 'Начать заезд',
   step,
   advance,
-  create: (names) => createRace(names, map),
+  create: (names, random) => createRace(names, map, true, random),
   avatar(id) {
     const dot = document.createElement('div')
     dot.className = 'ball'

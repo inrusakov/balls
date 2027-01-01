@@ -28,7 +28,7 @@ function summon(race) {
   if (phase === 3) {
     const candidates = active.filter((b) => !b.free && clearRoad(map, b.s + 12))
     if (!candidates.length) return
-    const b = chooseTarget(candidates)
+    const b = chooseTarget(candidates, race.random?.())
     const s = b.s + 12
     return {
       start: time,
@@ -40,7 +40,7 @@ function summon(race) {
   if (phase === 0) {
     const candidates = active.filter((b) => clearRoad(map, b.s) && clearRoad(map, b.s + 9))
     if (!candidates.length) return
-    const b = chooseTarget(candidates)
+    const b = chooseTarget(candidates, race.random?.())
     const s = b.s + 9
     return { start: time, kind: phase, s, x: Math.sign(b.x) * Math.min(Math.abs(b.x), map.width(s) - 1) }
   }
@@ -54,9 +54,10 @@ function summon(race) {
 export function updatePhase(race) {
   const { time, balls } = race
   if (time < 4) return
-  const phase = cycle[Math.floor((time - 4) / 15) % cycle.length]
-  if (phase !== race.phase) {
-    race.phase = phase
+  const round = Math.floor((time - 4) / 15)
+  if (round !== race.round) {
+    race.round = round
+    race.phase = race.decide?.(4) ?? cycle[round % cycle.length]
     race.event = null
     race.next = time
   }

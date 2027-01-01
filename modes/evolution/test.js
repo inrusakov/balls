@@ -28,7 +28,7 @@ for (const n of [2, 3, 4, 6, 10, 20, 40, 60]) {
       r.balls.reduce((sum, b) => sum + b.kills, 0),
       n - 1,
     )
-    assert(r.time >= 60 && r.time <= 90)
+    assert(r.time >= 60 && r.time <= 105)
     times.push(r.time)
   }
   console.log(n, Math.min(...times), Math.max(...times))

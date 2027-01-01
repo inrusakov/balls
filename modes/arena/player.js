@@ -1,5 +1,6 @@
 export function mount(modes) {
   const $ = (id) => document.getElementById(id)
+  let net
   let mode = modes[0]
   function render() {
     if (playing) mode.render(race)
@@ -155,7 +156,7 @@ export function mount(modes) {
     document.body.classList.add('running')
     document.querySelector('main').hidden = true
     $('live').hidden = false
-    race = mode.create(names())
+    race = net ? net.create(mode, names()) : mode.create(names())
     previous = performance.now()
     buffer = places = 0
     remaining = 3
@@ -180,19 +181,24 @@ export function mount(modes) {
   function tick(now) {
     const dt = Math.max(0, (now - previous) / 1000)
     previous = now
-    if (remaining > 0) {
-      remaining -= dt
+    const target = net?.time()
+    if (net) remaining = Math.max(0, -target)
+    if (remaining > 0 || (net && lastTick !== 0)) {
+      if (!net) remaining -= dt
       const n = Math.max(0, Math.ceil(remaining))
       if (n !== lastTick) beep(n ? 440 : 880)
       lastTick = n
       $('countdown').textContent = n || ''
       buffer = Math.min(0.05, Math.max(0, -remaining))
     } else buffer += Math.min(dt, 0.05) // Avoid skipping entire sections after a suspended frame.
+    if (net) buffer = target - race.time
     const { step } = mode
     while (buffer >= step && race.finish.length < race.balls.length) {
+      net?.before(race)
       mode.advance(race, step)
       buffer -= step
     }
+    net?.ui(race)
     if (places !== race.finish.length) beep(720)
     if (
       places !== race.finish.length ||
@@ -230,4 +236,16 @@ export function mount(modes) {
   }
   $('stop').onclick = $('back').onclick = $('result').oncancel = back
   $('repeat').onclick = start
+  return {
+    choose,
+    begin(session, list) {
+      net = session
+      setup(list)
+      start()
+    },
+    reset() {
+      if (playing) back()
+      net = null
+    },
+  }
 }
