@@ -396,6 +396,14 @@ export function view(canvas, map) {
   for (const pad of map.pads) {
     const g = group(pad.s, pad.x)
     g.rotation.x = -Math.atan(0.105)
+    // Match the pad's footprint in track coordinates, including the lateral
+    // displacement between its leading and trailing edges.
+    const half = pad.length / 2
+    const slope = (map.center(pad.s + half) - map.center(pad.s - half)) / pad.length
+    g.scale.z = Math.hypot(1, 0.105)
+    g.updateMatrix()
+    g.matrixAutoUpdate = false
+    g.matrix.elements[8] = -slope
     box(g, 0, 0.035, 0, pad.width, 0.05, pad.length, black)
     for (const side of [-1, 1]) {
       box(g, side * (pad.width / 2 - 0.06), 0.07, 0, 0.12, 0.04, pad.length, mint)

@@ -56,8 +56,29 @@ const sections = [
 ]
 const smooth = (t) => t * t * (3 - 2 * t)
 const clamp = (t) => Math.max(0, Math.min(1, t))
-// All stages share one axis. Only the two loop lanes separate.
 const ease = (t) => t ** 3 * (10 + t * (6 * t - 15))
+// Broad sweeps span whole groups of obstacles. Turnarounds on rigid
+// structures keep the entry and landing on the same lateral axis.
+const sweeps = [
+  [0, drops[0].start, 14],
+  [drops[0].landing, forks[0] + 22, -4],
+  [forks[0] + 66, funnels[0].start, 19],
+  [funnels[0].landing, forks[1] + 22, 12],
+  [forks[1] + 66, drops[1].start, 31],
+  [drops[1].landing, 1117, 13],
+  [1117, funnels[1].start, 31],
+  [funnels[1].landing, 1502, 13],
+]
+function center(s) {
+  let x = 0
+  for (const [a, b, target] of sweeps) {
+    if (s <= a) break
+    if (s < b) return x + (target - x) * ease((s - a) / (b - a))
+    x = target
+  }
+  return x
+}
+
 function divider(s) {
   for (const start of forks)
     if (s >= start && s <= start + forkLength) return smooth(clamp((s - start) / 8))
@@ -188,7 +209,7 @@ const eclipse = {
   duration: '2 мин 30 сек',
   length: 1502,
   obstacles,
-  center: () => 0,
+  center,
   divider,
   width: (s) => {
     for (const d of drops)

@@ -223,33 +223,45 @@ for (const side of [-1, 0, 1]) {
 // change over ten units, including the inner and outer rails of both loops.
 for (const side of [-1, 1]) {
   for (const outer of [false, true]) {
-    const x = (s) => map.center(s) + side * (map.split(s) + (outer ? map.width(s) : 0))
-    const heading = (s) => Math.atan((x(s + 0.25) - x(s - 0.25)) * 2) * 180 / Math.PI
+    const x = (s) => side * (map.split(s) + (outer ? map.width(s) : 0))
+    const heading = (s, offset = x) => Math.atan((offset(s + 0.25) - offset(s - 0.25)) * 2) * 180 / Math.PI
+    const rail = (s) => map.center(s) + x(s)
     for (let s = 0; s <= map.length; s += 0.5) {
       if (map.freeSections.some((f) => s >= f.start - 5.25 && s <= f.landing + 5.25)) continue
       const fork = map.forks.some((a) => s >= a - 6 && s <= a + map.forkLength + 6)
       assert(Math.abs(heading(s)) < (fork ? 21 : 14), `Excessive lateral slope at ${s}`)
+      assert(Math.abs(heading(s, rail)) < (fork ? 23 : 18))
+      assert(Math.abs(heading(s + 5, rail) - heading(s - 5, rail)) < (fork ? 17 : 12))
       const turn = Math.abs(heading(s + 5) - heading(s - 5))
       assert(turn < (fork ? 16 : 10), `Tight bend at ${s}`)
-      if (s >= 431 && s <= 458) assert.equal(heading(s), 0)
     }
   }
 }
 
-// No connector may shift the road sideways, including either side of the bars.
+// Check the global sweep independently of lane divergence and deck width.
+for (const section of map.freeSections) assert.equal(map.center(section.start), map.center(section.landing))
+assert(Math.abs(map.center(458) - map.center(431)) > 3)
+let reversals = 0, direction = 0
 for (let i = 0; i <= map.length * 10; i++) {
   const s = i / 10
-  assert.equal(map.center(s), 0)
+  const slope = (map.center(s + 0.1) - map.center(s)) * 10
+  const previous = (map.center(s) - map.center(s - 0.1)) * 10
+  assert(Math.abs(slope) < 0.24 && Math.abs(slope - previous) < 0.0007)
+  if (Math.abs(slope) > 0.01 && direction !== Math.sign(slope)) {
+    if (direction) reversals++
+    direction = Math.sign(slope)
+  }
   if (!map.forks.some((a) => s > a && s < a + map.forkLength)) assert.equal(map.split(s), 0)
 }
+assert(reversals >= 4 && reversals <= 8)
 for (const start of map.forks) {
   const trial = createRace(['Center'], map, false)
   const b = trial.balls[0]
   Object.assign(b, { s: start - 0.02, v: 13, x: 0, phase: 0 })
-  let last = b.x
+  let last = map.center(b.s) + b.x
   for (let i = 0; i < 180 && b.s < start + 14; i++) {
     advance(trial)
-    const worldX = b.x + Math.sign(b.x) * map.split(b.s)
+    const worldX = map.center(b.s) + b.x + Math.sign(b.x) * map.split(b.s)
     assert(Math.abs(worldX - last) < 0.08, 'Sudden sideways jump at lane entry')
     last = worldX
   }
