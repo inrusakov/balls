@@ -89,6 +89,8 @@ main {
   font-weight: 700;
 }
 .mode small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   margin-top: 4px;
   background: #ffffff19;
   color: #f0eafa;
