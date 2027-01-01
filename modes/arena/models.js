@@ -262,9 +262,9 @@ export function fighter(scene, b) {
     right.arm.rotation.x = pitch
     right.elbow.rotation.x = bend
     right.hand.rotation.x = tip - pitch - bend - body.rotation.x
-    spear.visible = b.spears > 0 && !a?.hit
-    spare.visible = b.spears === 2
-    blade.visible = !b.spears && type !== 'throw'
+    spear.visible = type === 'throw' ? !a.hit : !a && b.spears > 0 && t >= b.spearAt
+    spare.visible = b.spears > Number(spear.visible)
+    blade.visible = !spear.visible && type !== 'throw'
   }
-  return { root, pose, pieces, spear }
+  return { root, pose, pieces, spear, hips, body, head, limbs, shield, blade, spare }
 }

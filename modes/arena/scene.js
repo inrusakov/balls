@@ -1,3 +1,4 @@
+import { court } from './tribune.js'
 import * as T from 'three'
 import { armament, bake, box, group, oval, tube, fighter, gold, steel, dark } from './models.js'
 import { hue } from './combat.js'
@@ -179,6 +180,7 @@ export function createView(canvas, overlay) {
     center = new T.Vector3()
   const c = overlay.getContext('2d')
   let race,
+    command,
     models,
     ground,
     last = 0,
@@ -203,6 +205,7 @@ export function createView(canvas, overlay) {
     missiles.clear()
     ground = sand()
     buildSite(scene, r.radius, ground)
+    command = court(scene, r.radius)
     models = r.balls.map((b) => ({ ...fighter(scene, b), shadow: makeShadow(scene, 0.67) }))
   }
   function stain(x, z, size) {
@@ -275,13 +278,18 @@ export function createView(canvas, overlay) {
     for (const b of living) bounds.expandByPoint(new T.Vector3(b.x, 0, b.z))
     const mid = bounds.getCenter(new T.Vector3()),
       extent = bounds.getSize(new T.Vector3())
-    const wide = Math.max(r.radius + 3.6, ((r.radius * 0.8 + 3) * w) / h)
-    const desired =
-      t < 6 ? wide : Math.min(wide, Math.max(4.5, extent.x / 2 + 2.3, ((extent.z * 0.38 + 3.45) * w) / h))
+    const showCourt = command(r) || t < 5
+    const wide = Math.max(r.radius + 3.6, ((r.radius * 0.8 + 4.3) * w) / h)
+    const desired = showCourt
+      ? wide
+      : Math.min(wide, Math.max(4.5, extent.x / 2 + 2.3, ((extent.z * 0.38 + 3.45) * w) / h))
     const blend = 1 - Math.exp(-dt * 2.2)
     if (!r.won) {
       zoom = zoom ? T.MathUtils.lerp(zoom, desired, blend) : desired
-      center.lerp(t < 6 ? new T.Vector3() : mid.multiplyScalar(Math.min(1, (wide - desired) * 0.75)), blend)
+      center.lerp(
+        showCourt ? new T.Vector3(0, 0, -1.55) : mid.multiplyScalar(Math.min(1, (wide - desired) * 0.75)),
+        blend,
+      )
     }
     camera.left = -zoom
     camera.right = zoom

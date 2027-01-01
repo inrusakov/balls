@@ -12,7 +12,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 export function create(names, random = Math.random) {
   const n = names.length,
-    radius = Math.max(6, Math.sqrt(n) * 2.12)
+    radius = Math.max(7, Math.sqrt(n) * 2.43)
   const offset = random() * Math.PI * 2
   const order = names.map((_, i) => i)
   for (let i = n - 1; i > 0; i--) {
@@ -32,6 +32,7 @@ export function create(names, random = Math.random) {
       kills: 0,
       weapon: weapons[id % weapons.length],
       spears: 2,
+      spearAt: order[id] % 2 ? 4 + random() * 3 : 0,
       next: 0.12 + random() * 1.14,
       phase: random() * 6.28,
       turn: random() < 0.5 ? 1 : -1,
@@ -42,17 +43,35 @@ export function create(names, random = Math.random) {
       hitDir: 0,
     }
   })
-  return { balls, random, radius, time: 0, finish: [], shots: [], events: [], alive: n, throws: 0 }
+  return {
+    balls,
+    random,
+    radius,
+    time: 0,
+    finish: [],
+    shots: [],
+    events: [],
+    alive: n,
+    throws: 0,
+    volleys: [],
+    arrowKills: 0,
+  }
 }
 function damage(r, b, target, amount, dir) {
   if (target.dead || r.alive <= 1) return
   const t = r.time
-  const block = r.random() < 0.19
-  const power = amount * (0.8 + r.random() * 0.4) * (block ? 0.32 : 1) * (t - target.hurt < 0.48 ? 0.6 : 1)
+  const block = !!b && r.random() < 0.19
+  const power = !b
+    ? amount
+    : amount * (0.8 + r.random() * 0.4) * (block ? 0.32 : 1) * (t - target.hurt < 0.48 ? 0.6 : 1)
   target.hp = Math.max(0, target.hp - power)
   target.hurt = t
   target.block = block
   target.hitDir = dir
+  if (b && b !== target.target && t > target.rethink - 0.8) {
+    target.attacker = b
+    target.rethink = t + 0.18
+  }
   target.vx += Math.sin(dir) * 2.5
   target.vz += Math.cos(dir) * 2.5
   r.events.push({ time: t, x: target.x, z: target.z, dir, block, dead: !target.hp, id: target.id })
@@ -60,23 +79,63 @@ function damage(r, b, target, amount, dir) {
   target.dead = true
   target.action = null
   target.fell = t
-  b.kills++
+  if (b) b.kills++
+  else r.arrowKills++
   r.finish.unshift(target)
   if (--r.alive === 1) r.won = t
 }
 function choose(r, b, alive) {
   const rivals = alive.filter((a) => a !== b && !a.dead)
-  if (b.spears) return rivals[Math.floor(r.random() * rivals.length)]
+  if (b.spears && r.time >= b.spearAt) return rivals[Math.floor(r.random() * rivals.length)]
   let best = Infinity,
     enemy
   for (const a of rivals) {
-    const score = dist(a, b) * (0.88 + 0.24 * r.random())
+    if (rivals.length > 1 && a === b.target && r.time - b.engaged > 4) continue
+    const score =
+      dist(a, b) * 0.72 + r.random() * 2.2 + (a === b.target ? 3.8 : 0) - (a === b.attacker ? 1.8 : 0)
     if (score < best) {
       best = score
       enemy = a
     }
   }
   return enemy
+}
+export const commands = [25, 49]
+export const zoneRadius = 2.65
+function barrage(r, live) {
+  const t = r.time
+  if (t + 1e-8 >= commands[r.volleys.length]) {
+    const target = live[Math.floor(r.random() * live.length)]
+    r.volleys.push({ x: target.x, z: target.z, start: t, end: t + 3, done: false, hits: [] })
+  }
+  const v = r.volleys.at(-1)
+  if (!v || v.done) return
+  if (t + 1e-8 < v.end) return v
+  v.done = true
+  // Resolve simultaneous hits in health order so a lethal volley can leave a survivor.
+  for (const a of live.filter((a) => dist(a, v) <= zoneRadius).sort((a, b) => a.hp - b.hp)) {
+    if (r.alive === 1) break
+    v.hits.push(a.id)
+    damage(r, null, a, 10, Math.atan2(a.x - v.x, a.z - v.z))
+  }
+}
+function escape(r, b, v) {
+  if (!v || b.hp >= 50 || dist(b, v) > zoneRadius + 0.44) return
+  // Find the shortest exit that stays inside the wall.
+  let best = Infinity,
+    angle
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12
+    const x = v.x + Math.sin(a) * (zoneRadius + 0.6),
+      z = v.z + Math.cos(a) * (zoneRadius + 0.6)
+    if (Math.hypot(x, z) > r.radius - 0.6) continue
+    const d = Math.hypot(x - b.x, z - b.z)
+    if (d < best) {
+      best = d
+      angle = Math.atan2(x - b.x, z - b.z)
+    }
+  }
+  return angle
 }
 function face(b, angle) {
   const d = angle - b.yaw
@@ -93,6 +152,7 @@ export function advance(r, dt = step) {
     return
   }
   const live = r.balls.filter((b) => !b.dead)
+  const volley = barrage(r, live)
   for (const p of r.shots) {
     if (t >= p.end && !p.done) {
       p.done = true
@@ -103,21 +163,29 @@ export function advance(r, dt = step) {
   for (const b of live) {
     if (b.dead || r.won) continue
     if (!b.target || b.target.dead || (!b.action && t > b.rethink)) {
-      b.target = choose(r, b, live)
-      b.rethink = t + 1.6 + r.random() * 2
+      const nextTarget = choose(r, b, live)
+      if (nextTarget !== b.target) b.engaged = t
+      b.target = nextTarget
+      b.attacker = null
+      b.rethink = t + 1.55 + r.random() * 1.25
     }
     const a = b.target
-    const angle = Math.atan2(a.x - b.x, a.z - b.z)
+    const exit = escape(r, b, volley)
+    const holding = volley && b.evading && exit === undefined
+    b.evading = exit !== undefined || !!holding
+    if (b.evading) b.action = null
+    const angle = exit ?? Math.atan2(a.x - b.x, a.z - b.z)
+    const throwing = b.spears > 0 && t >= b.spearAt
     const d = dist(b, a),
       w = b.weapon
     if (!b.action || !b.action.hit) face(b, angle)
     if (
       !b.action &&
       t >= b.next &&
-      (b.spears || (t > 5.3 && d < w.reach)) &&
+      !b.evading &&
+      (throwing || d < w.reach) &&
       Math.cos(angle - b.yaw) > 0.94
     ) {
-      const throwing = b.spears > 0
       const wind = throwing ? 0.54 : w.wind
       b.action = { start: t, wind, type: throwing ? 'throw' : w.type, target: a }
       b.next = t + (throwing ? 2.05 : w.period) * (0.89 + 0.22 * r.random())
@@ -131,6 +199,7 @@ export function advance(r, dt = step) {
         const enemy = act.target
         if (act.type === 'throw') {
           b.spears--
+          b.spearAt = b.next - 0.3
           r.throws++
           b.target = null
           r.shots.push({
@@ -146,13 +215,19 @@ export function advance(r, dt = step) {
           })
         } else if (!enemy.dead && dist(b, enemy) < w.reach + 0.42) {
           const fury = 1 + Math.max(0, t - 46) ** 2 * (0.009 + 0.00032 * r.balls.length)
-          damage(r, b, enemy, 1.52 * w.period * fury, b.yaw)
+          damage(r, b, enemy, 1.39 * w.period * fury, b.yaw)
         }
       }
       if (elapsed > act.wind * 1.9 + 0.15) b.action = null
     }
-    const walk = t < 5.3 || b.action ? 0 : clamp((d - w.reach * 0.8) * 3, -1.7, 3.8)
-    const side = t < 5.3 || b.action ? 0 : b.turn * 0.85
+    const walk = holding
+      ? 0
+      : b.evading
+        ? 4.6
+        : throwing || b.action
+          ? 0
+          : clamp((d - w.reach * 0.8) * 3, -1.7, 3.8)
+    const side = b.evading || throwing || b.action ? 0 : b.turn * 0.85
     const dx = walk * Math.sin(angle) + side * Math.cos(angle),
       dz = walk * Math.cos(angle) - side * Math.sin(angle)
     b.vx += (dx - b.vx) * 0.15

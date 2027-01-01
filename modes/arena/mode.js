@@ -7,7 +7,7 @@ export const arena = {
   startLabel: 'Начать бой',
   stopLabel: 'Завершить бой',
   againLabel: 'Ещё бой',
-  resultLabel: 'Итоги боя',
+  resultLabel: 'Время в бою',
   create,
   advance,
   step,
@@ -22,17 +22,22 @@ export const arena = {
   region: (r) =>
     r.won
       ? 'Победа'
-      : (r.time < 5.3 ? 'Копья' : r.time < 46 ? 'Ближний бой' : 'Ярость') + ' · ' + r.alive + ' в бою',
+      : (r.volleys.at(-1)?.done === false
+          ? 'Залп через ' + Math.ceil(r.volleys.at(-1).end - r.time) + ' с'
+          : r.time < 7
+            ? 'Схватка'
+            : r.time < 46
+              ? 'Ближний бой'
+              : 'Ярость') +
+        ' · ' +
+        r.alive +
+        ' в бою',
   standings: (r) =>
     r.finish.length === r.balls.length
       ? r.finish
       : [...r.balls.filter((b) => !b.dead).sort((a, b) => b.hp - a.hp), ...r.finish],
   status: (r, b) =>
-    r.finish.length === r.balls.length
-      ? (b.winner ? 'Победа · ' : '') + '☠ ' + b.kills
-      : b.dead
-        ? 'Выбыл'
-        : Math.ceil(b.hp) + ' HP',
+    b.winner ? 'Победа' : b.dead ? b.fell.toFixed(2).replace('.', ',') + ' с' : Math.ceil(b.hp) + ' HP',
   avatar(id) {
     const badge = document.createElement('i')
     badge.className = 'helm'
