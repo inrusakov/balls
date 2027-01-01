@@ -8,7 +8,10 @@ export const arena = {
   stopLabel: 'Завершить бой',
   againLabel: 'Ещё бой',
   resultLabel: 'Время в бою',
-  create,
+  create(names) {
+    const pit = $('pit')
+    return create(names, Math.random, pit.clientWidth / Math.max(1, pit.clientHeight))
+  },
   advance,
   step,
   prepare() {

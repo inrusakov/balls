@@ -1,3 +1,4 @@
+import { follow } from './field.js'
 import { court } from './tribune.js'
 import * as T from 'three'
 import { armament, bake, box, group, oval, tube, fighter, gold, steel, dark } from './models.js'
@@ -6,7 +7,7 @@ import { hue } from './combat.js'
 const tau = Math.PI * 2
 const tint = (id) => 'hsl(' + hue(id) + ' 95% 63%)'
 const floorSize = 1024
-function stoneFloor() {
+function stoneFloor(f) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = floorSize
   const c = canvas.getContext('2d')
@@ -21,10 +22,26 @@ function stoneFloor() {
     c.fillRect(Math.random() * 1024, Math.random() * 1024, Math.random() * 5, 2)
   }
   c.strokeStyle = '#38567284'
-  for (const r of [90, 100, 124, 449, 470, 483]) {
+  const kx = 512 / f.x,
+    kz = 512 / f.z
+  for (const inset of [0.23, 0.38]) {
+    c.beginPath()
+    c.roundRect(inset * kx, inset * kz, 1024 - 2 * inset * kx, 1024 - 2 * inset * kz, {
+      x: (f.corner - inset) * kx,
+      y: (f.corner - inset) * kz,
+    })
+    c.lineWidth = inset === 0.23 ? 6 : 2
+    c.stroke()
+  }
+  c.save()
+  const scale = 512 / Math.max(f.x, f.z)
+  c.translate(512, 512)
+  c.scale(kx / scale, kz / scale)
+  c.translate(-512, -512)
+  for (const r of [90, 100, 124]) {
     c.beginPath()
     c.arc(512, 512, r, 0, tau)
-    c.lineWidth = r === 470 ? 13 : 4
+    c.lineWidth = 4
     c.stroke()
   }
   for (let i = 0; i < 32; i++) {
@@ -32,7 +49,7 @@ function stoneFloor() {
     c.translate(512, 512)
     c.rotate((i * tau) / 32)
     c.fillStyle = '#f6fcffad'
-    c.fillRect(455, -3, 26, 6)
+    c.fillRect(106, -2, 14, 4)
     if (i % 4 === 0) {
       c.beginPath()
       c.moveTo(61, 0)
@@ -42,11 +59,24 @@ function stoneFloor() {
     }
     c.restore()
   }
+  c.restore()
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   return texture
 }
-function buildSite(scene, r, texture) {
+function contour(f, offset = 0) {
+  const shape = new T.Shape()
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2
+    const x = (i === 0 || i === 3 ? 1 : -1) * (f.x - f.corner)
+    const z = (i < 2 ? 1 : -1) * (f.z - f.corner)
+    shape.absarc(x, z, f.corner + offset, a, a + Math.PI / 2, false)
+  }
+  shape.closePath()
+  return shape
+}
+function buildSite(scene, f, texture) {
+  const r = f.z
   const g = group(scene),
     concrete = 0x817872,
     yellow = 0xf5a523,
@@ -54,33 +84,37 @@ function buildSite(scene, r, texture) {
   box(g, 0x56352e, 0, -0.7, 0, 130, 0.4, 130)
   // Keep the stone cool under the warm rim light on the fighters.
   const mat = new T.MeshBasicMaterial({ map: texture })
-  const floor = new T.Mesh(new T.CircleGeometry(r, 96), mat)
+  const geometry = new T.ShapeGeometry(contour(f), 12)
+  const { position, uv } = geometry.attributes
+  for (let i = 0; i < position.count; i++)
+    uv.setXY(i, 0.5 + position.getX(i) / (2 * f.x), 0.5 + position.getY(i) / (2 * f.z))
+  const floor = new T.Mesh(geometry, mat)
   floor.rotation.x = -Math.PI / 2
   floor.position.y = 0.002
   scene.add(floor)
-  tube(g, dark, 0, -0.29, 0, r + 0.12, 0.55, r + 0.12)
-  for (let i = 0; i < 64; i++) {
-    const a = (tau * i) / 64,
-      x = Math.sin(a),
-      z = Math.cos(a),
-      w = (tau * (r + 0.3)) / 64
-    const h = z > 0 ? 0.46 : 0.93
-    for (const [dy, width, depth, color] of [
-      [0, w * 0.98, 0.54, 0x515663],
-      [h / 2, w, 0.58, i % 2 ? 0x191c28 : 0xc98a30],
-    ]) {
-      box(g, color, (r + 0.27) * x, h / 2 + dy - 0.06, (r + 0.27) * z, width, dy ? 0.1 : h, depth, 0, a)
-    }
+  const boundary = contour(f, 0.26)
+  const count = 4 * Math.ceil(boundary.getLength() / 3)
+  const points = boundary.getSpacedPoints(count)
+  for (let i = 0; i < count; i++) {
+    const a = points[i],
+      b = points[i + 1]
+    const x = (a.x + b.x) / 2,
+      z = (a.y + b.y) / 2
+    const angle = Math.atan2(a.y - b.y, b.x - a.x)
+    const width = a.distanceTo(b)
+    const h = z > 0 ? 0.39 : 0.75
+    box(g, 0x515663, x, (h - 0.51) / 2, z, width + 0.04, h + 0.51, 0.54, 0, angle)
+    box(g, i % 2 ? 0x191c28 : 0xc98a30, x, h, z, width + 0.09, 0.085, 0.57, 0, angle)
     if (i % 4 === 0) {
-      tube(g, 0x553535, x * (r + 0.55), h * 0.6, z * (r + 0.55), 0.096, h * 1.6, 0.096)
-      oval(g, 0xffcf5a, x * (r + 0.55), h * 1.43, z * (r + 0.55), 0.14, 0.12, 0.14)
+      tube(g, 0x553535, x, h + 0.13, z, 0.068, 0.26, 0.068)
+      oval(g, 0xffcf5a, x, h + 0.27, z, 0.104, 0.09, 0.104)
     }
-    if (i % 2 === 0 && z < 0.1) {
-      const R = r + 1.25,
-        H = 1.6 + Math.sin(a * 7) * 0.4
-      box(g, dark, R * x, H / 2, R * z, 0.08, H, 0.08)
-      for (const y of [0.5, 1.3]) box(g, 0x553535, R * x, y, R * z, 2.4 * w, 0.08, 0.08, 0, a)
-      if (i % 6 === 0) box(g, 0x9e191d, R * x, 1.08, R * z, w * 1.7, 1.25, 0.12, 0, a)
+    if (z < 0 && Math.abs(x) > 3.8) {
+      const X = x + Math.sin(angle) * 0.48,
+        Z = z + Math.cos(angle) * 0.48
+      box(g, dark, X, 0.65, Z, 0.085, 1.3, 0.085)
+      for (const y of [0.65, 1.26]) box(g, 0x553535, X, y, Z, width * 1.35, 0.065, 0.065, 0, angle)
+      if (i % 6 === 0) box(g, 0x9e191d, X, 0.87, Z, width, 0.75, 0.12, 0, angle)
     }
   }
   // Multi-storey concrete frames, protruding rebar and timber pallets.
@@ -100,7 +134,7 @@ function buildSite(scene, r, texture) {
     }
   }
   for (const side of [-1, 1]) {
-    const X = side * (r + 2.8),
+    const X = side * (f.x + 1.65),
       Z = -r * 0.41,
       H = r * 0.89
     for (const k of [-1, 1])
@@ -109,7 +143,7 @@ function buildSite(scene, r, texture) {
       box(g, yellow, X, i, Z, 1.2, 0.12, 1.2)
       box(g, yellow, X, i + 0.5, Z + 0.54, 0.11, 1.49, 0.12, 0, 0, i % 2 ? 0.81 : -0.81)
     }
-    const span = r * 0.85
+    const span = Math.min(f.x * 0.65, 5)
     for (const y of [H, H + 0.61]) box(g, yellow, X - side * span * 0.22, y, Z, span, 0.116, 0.56)
     for (let i = 0; i < span - 0.5; i += 0.57)
       box(
@@ -132,7 +166,7 @@ function buildSite(scene, r, texture) {
     box(g, dark, hook, H - 1.08, Z, 0.04, 2.32, 0.04)
     box(g, yellow, hook, H - 2.25, Z, 0.41, 0.42, 0.3)
     for (let i = 0; i < 8; i++) {
-      const x = side * (r + 1.8 + (i % 3) * 1.75),
+      const x = side * (f.x + 1.8 + (i % 3) * 1.75),
         z = 1 + i * 0.84
       for (let k = 0; k < 4; k++)
         box(g, k % 2 ? 0xa35d34 : 0xb9844b, x, k * 0.17, z, 1.5, 0.15, 0.65, 0, i * 0.7)
@@ -185,6 +219,7 @@ export function createView(canvas, overlay) {
     models,
     ground,
     last = 0,
+    view,
     zoom = 0,
     handled = 0,
     parts = [],
@@ -201,20 +236,22 @@ export function createView(canvas, overlay) {
     spray = []
     handled = 0
     last = 0
+    view = undefined
     zoom = 0
     center.set(0, 0, 0)
     missiles.clear()
-    ground = stoneFloor()
-    buildSite(scene, r.radius, ground)
-    command = court(scene, r.radius)
+    ground = stoneFloor(r.field)
+    buildSite(scene, r.field, ground)
+    command = court(scene, r.field.z)
     models = r.balls.map((b) => ({ ...fighter(scene, b), shadow: makeShadow(scene, 0.67) }))
   }
   function stain(x, z, size) {
-    const k = 512 / race.radius,
+    const k = 512 / race.field.x,
+      kz = 512 / race.field.z,
       ctx = ground.image.getContext('2d')
     ctx.fillStyle = '#780f18b0'
     ctx.beginPath()
-    ctx.ellipse(512 + x * k, 512 + z * k, size * k, size * k * 0.7, 0, 0, tau)
+    ctx.ellipse(512 + x * k, 512 + z * kz, size * k, size * kz * 0.7, 0, 0, tau)
     ctx.fill()
     ground.needsUpdate = true
   }
@@ -275,29 +312,16 @@ export function createView(canvas, overlay) {
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
     c.clearRect(0, 0, w, h)
     const living = r.balls.filter((b) => !b.dead)
-    const bounds = new T.Box3()
-    for (const b of living) bounds.expandByPoint(new T.Vector3(b.x, 0, b.z))
-    const mid = bounds.getCenter(new T.Vector3()),
-      extent = bounds.getSize(new T.Vector3())
-    const showCourt = command(r) || t < 5
-    const wide = Math.max(r.radius + 3.6, ((r.radius * 0.8 + 4.3) * w) / h)
-    const desired = showCourt
-      ? wide
-      : Math.min(wide, Math.max(4.5, extent.x / 2 + 2.3, ((extent.z * 0.38 + 3.45) * w) / h))
-    const blend = 1 - Math.exp(-dt * 2.2)
-    if (!r.won) {
-      zoom = zoom ? T.MathUtils.lerp(zoom, desired, blend) : desired
-      center.lerp(
-        showCourt ? new T.Vector3(0, 0, -1.55) : mid.multiplyScalar(Math.min(1, (wide - desired) * 0.75)),
-        blend,
-      )
-    }
+    const wide = command(r) || t < 5
+    view = follow(r.field, w / h, living, wide, view, dt)
+    zoom = view.zoom
+    center.set(view.x, 0, view.z)
     camera.left = -zoom
     camera.right = zoom
     camera.top = (zoom * h) / w
     camera.bottom = -camera.top
     camera.position.copy(center).add(new T.Vector3(0, 33, 28))
-    camera.lookAt(center.x, 0.98, center.z)
+    camera.lookAt(center)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     for (const b of living) {

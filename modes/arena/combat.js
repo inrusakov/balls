@@ -1,3 +1,4 @@
+import { fieldFor, contain, clearance } from './field.js'
 export const step = 1 / 60
 export const weapons = [
   { name: 'Гладиус', type: 'thrust', reach: 1.75, period: 1.23, wind: 0.34 },
@@ -10,9 +11,9 @@ export const weapons = [
 export const hue = (id) => (id * 137.508 + 9) % 360
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
-export function create(names, random = Math.random) {
+export function create(names, random = Math.random, aspect = 1.4) {
   const n = names.length,
-    radius = Math.max(7, Math.sqrt(n) * 2.43)
+    field = fieldFor(n, aspect)
   const offset = random() * Math.PI * 2
   const order = names.map((_, i) => i)
   for (let i = n - 1; i > 0; i--) {
@@ -21,12 +22,12 @@ export function create(names, random = Math.random) {
   }
   const balls = names.map((name, id) => {
     const a = offset + (order[id] * Math.PI * 2) / n
-    const r = radius * (n > 18 && id % 2 ? 0.61 : 0.82)
+    const r = n > 18 && id % 2 ? 0.61 : 0.82
     return {
       name,
       id,
-      x: Math.sin(a) * r,
-      z: Math.cos(a) * r,
+      x: Math.sin(a) * r * field.x,
+      z: Math.cos(a) * r * field.z,
       yaw: a + Math.PI,
       hp: 100,
       kills: 0,
@@ -46,7 +47,7 @@ export function create(names, random = Math.random) {
   return {
     balls,
     random,
-    radius,
+    field,
     time: 0,
     finish: [],
     shots: [],
@@ -120,7 +121,7 @@ function barrage(r, live) {
   }
 }
 function escape(r, b, v) {
-  if (!v || b.hp >= 50 || dist(b, v) > zoneRadius + 0.44) return
+  if (!v || b.hp >= 50 || dist(b, v) > zoneRadius + (b.evading ? 0.32 : 0)) return
   // Find the shortest exit that stays inside the wall.
   let best = Infinity,
     angle
@@ -128,7 +129,7 @@ function escape(r, b, v) {
     const a = (i * Math.PI) / 12
     const x = v.x + Math.sin(a) * (zoneRadius + 0.6),
       z = v.z + Math.cos(a) * (zoneRadius + 0.6)
-    if (Math.hypot(x, z) > r.radius - 0.6) continue
+    if (clearance(r.field, x, z) < 0.6) continue
     const d = Math.hypot(x - b.x, z - b.z)
     if (d < best) {
       best = d
@@ -169,11 +170,18 @@ export function advance(r, dt = step) {
       b.attacker = null
       b.rethink = t + 1.55 + r.random() * 1.25
     }
-    const a = b.target
     const exit = escape(r, b, volley)
-    const holding = volley && b.evading && exit === undefined
-    b.evading = exit !== undefined || !!holding
-    if (b.evading) b.action = null
+    if (b.evading && exit === undefined) {
+      b.target = live.filter((o) => o !== b && !o.dead).sort((a, c) => dist(a, b) - dist(c, b))[0]
+      b.rethink = t + 1.65
+      b.engaged = t
+    }
+    const a = b.target
+    b.evading = exit !== undefined
+    if (b.evading) {
+      if (b.action && !b.action.hit) b.next = t
+      b.action = null
+    }
     const angle = exit ?? Math.atan2(a.x - b.x, a.z - b.z)
     const throwing = b.spears > 0 && t >= b.spearAt
     const d = dist(b, a),
@@ -220,16 +228,25 @@ export function advance(r, dt = step) {
       }
       if (elapsed > act.wind * 1.9 + 0.15) b.action = null
     }
-    const walk = holding
-      ? 0
-      : b.evading
-        ? 4.6
-        : throwing || b.action
-          ? 0
-          : clamp((d - w.reach * 0.8) * 3, -1.7, 3.8)
+    const walk = b.evading ? 4.6 : throwing || b.action ? 0 : clamp((d - w.reach * 0.8) * 3, -1.7, 3.8)
     const side = b.evading || throwing || b.action ? 0 : b.turn * 0.85
-    const dx = walk * Math.sin(angle) + side * Math.cos(angle),
+    let dx = walk * Math.sin(angle) + side * Math.cos(angle),
       dz = walk * Math.cos(angle) - side * Math.sin(angle)
+    // After an escape, keep fighting and redirect inward pursuit along the rim.
+    if (volley && b.hp < 50 && !b.evading && !b.action) {
+      const range = dist(b, volley)
+      const nx = (b.x - volley.x) / range,
+        nz = (b.z - volley.z) / range
+      const inward = -(dx * nx + dz * nz)
+      if (range < zoneRadius + 0.65 && inward > 0) {
+        let dir = Math.sign((a.x - b.x) * nz - (a.z - b.z) * nx) || b.turn
+        if (clearance(r.field, b.x + dir * nz * 0.65, b.z - dir * nx * 0.65) < 0.55) dir = -dir
+        const speed = Math.max(1.45, Math.hypot(dx, dz))
+        const outward = Math.max(0, zoneRadius + 0.36 - range) * 5
+        dx = dir * nz * speed + nx * outward
+        dz = -dir * nx * speed + nz * outward
+      }
+    }
     b.vx += (dx - b.vx) * 0.15
     b.vz += (dz - b.vz) * 0.15
     b.x += b.vx * dt
@@ -250,8 +267,6 @@ export function advance(r, dt = step) {
       a.x -= x
       a.z -= z
     }
-    const m = Math.max(1, Math.hypot(b.x, b.z) / (r.radius - 0.55))
-    b.x /= m
-    b.z /= m
   }
+  for (const b of live) if (!b.dead) contain(r.field, b)
 }

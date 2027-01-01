@@ -10,11 +10,11 @@ const metal = new T.MeshStandardMaterial({
   vertexColors: true,
   metalness: 0.28,
   roughness: 0.52,
-  flatShading: true,
+  flatShading: false,
 })
 const cube = new T.BoxGeometry(),
-  orb = new T.SphereGeometry(1, 12, 8)
-const cylinder = new T.CylinderGeometry(1, 1, 1, 12),
+  orb = new T.SphereGeometry(1, 16, 10)
+const cylinder = new T.CylinderGeometry(1, 1, 1, 20),
   cone = new T.ConeGeometry(1, 1, 10)
 export function group(parent, x = 0, y = 0, z = 0) {
   const g = new T.Group()
@@ -102,6 +102,41 @@ export function armament(parent, type) {
 const lerp = (a, b, t) => a + (b - a) * t
 const clamp = (t) => Math.max(0, Math.min(1, t))
 const smooth = (t) => t * t * (3 - 2 * t)
+const leather = 0x55281c,
+  bronze = 0xb57840
+const torso = new T.LatheGeometry(
+  [
+    [0.2, -0.08],
+    [0.27, 0.06],
+    [0.24, 0.19],
+    [0.26, 0.32],
+    [0.34, 0.49],
+    [0.37, 0.59],
+    [0.32, 0.66],
+    [0.16, 0.74],
+    [0.115, 0.77],
+  ].map(([x, y]) => new T.Vector2(x, y)),
+  24,
+)
+const shoulderCap = new T.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, 1.77)
+const strap = new T.TubeGeometry(
+  new T.CatmullRomCurve3(
+    [
+      [-0.395, 0.645, 0.075],
+      [-0.275, 0.613, 0.196],
+      [0, 0.58, 0.251],
+      [0.24, 0.57, 0.214],
+      [0.32, 0.638, 0.12],
+      [0.295, 0.695, 0],
+      [0.255, 0.63, -0.17],
+      [0.225, 0.49, -0.19],
+    ].map((p) => new T.Vector3(...p)),
+  ),
+  26,
+  0.032,
+  8,
+  false,
+)
 export function fighter(scene, b) {
   const root = group(scene),
     id = b.id
@@ -113,16 +148,25 @@ export function fighter(scene, b) {
   const hips = group(root, 0, 0.91),
     body = group(hips),
     head = group(body, 0, 0.91)
-  oval(body, armor, 0, 0.4, 0, 0.38, 0.45, 0.255)
-  tube(body, dark, 0, 0.13, 0, 0.303, 0.22, 0.23)
-  tube(body, gold, 0, 0.1, 0, 0.316, 0.079, 0.25)
+  part(body, torso, skin, 0, 0, 0, 1, 1, 0.65)
+  for (const k of [-1, 1]) {
+    oval(body, skin, 0.156 * k, 0.513, 0.122, 0.18, 0.135, 0.127, 0, 0.12 * k)
+    for (let i = 0; i < 3; i++)
+      oval(body, skin, k * 0.083, 0.37 - i * 0.083, 0.152, 0.087, 0.07, 0.057 - i * 0.009)
+  }
+  part(body, strap, leather, 0, 0, 0, 1, 1, 1)
+  for (const k of [-1, 1]) oval(body, bronze, 0.203 * k, 0.588 - k * 0.018, 0.256, 0.024, 0.024, 0.017)
+  tube(body, leather, 0, 0.071, 0, 0.3, 0.151, 0.239)
+  for (const y of [0.014, 0.132]) tube(body, bronze, 0, y, 0, 0.304, 0.017, 0.243)
+  oval(body, bronze, 0, 0.074, 0.242, 0.126, 0.069, 0.032)
+  oval(body, dye, 0, 0.074, 0.275, 0.052, 0.044, 0.014)
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 6
     box(
       body,
-      i % 2 ? dye : dark,
+      i % 3 ? leather : dye,
       0.298 * Math.sin(a),
-      -0.064,
+      -0.117,
       0.248 * Math.cos(a),
       0.13,
       0.273,
@@ -131,32 +175,32 @@ export function fighter(scene, b) {
       a,
     )
   }
-  for (const k of [-1, 1]) {
-    oval(body, armor, k * 0.157, 0.535, 0.121, 0.203, 0.174, 0.159)
-    box(body, gold, k * 0.23, 0.57, 0.239, 0.045, 0.36, 0.042, 0, 0, -k * 0.38)
-  }
-  oval(body, gold, 0, 0.447, 0.27, 0.112, 0.112, 0.04)
-  oval(body, dye, 0, 0.45, 0.31, 0.072, 0.072, 0.02)
-  box(body, dye, 0, 0.417, -0.242, 0.49, 0.79, 0.055, 0.19)
   tube(body, skin, 0, 0.74, 0, 0.158, 0.22, 0.146)
-  oval(head, armor, 0, 0.054, 0, 0.273, 0.285, 0.272)
-  oval(head, dark, 0, 0.024, 0.106, 0.236, 0.195, 0.19)
-  tube(head, gold, 0, 0.136, 0, 0.281, 0.052, 0.298)
+  const hair = [0x321f19, 0x201818, 0x512916][id % 3]
+  oval(head, skin, 0, 0.045, 0, 0.208, 0.253, 0.207)
+  oval(head, skin, 0, -0.034, 0.073, 0.178, 0.166, 0.146)
+  oval(head, hair, 0, 0.118, -0.048, 0.221, 0.208, 0.202)
+  oval(head, hair, 0, -0.114, 0.094, 0.165, 0.099, 0.131)
+  oval(head, skin, 0, 0.001, 0.207, 0.036, 0.059, 0.041)
   for (const k of [-1, 1]) {
-    box(head, ivory, k * 0.097, 0.069, 0.285, 0.115, 0.029, 0.02, 0, k * 0.3, -k * 0.14)
-    box(head, armor, k * 0.187, -0.044, 0.21, 0.091, 0.231, 0.123, 0, k * 0.35, -k * 0.11)
+    oval(head, skin, k * 0.2, 0, 0, 0.036, 0.062, 0.032)
+    oval(head, dark, k * 0.078, 0.04, 0.203, 0.033, 0.014, 0.011)
+    oval(head, hair, k * 0.082, 0.076, 0.201, 0.062, 0.014, 0.016, 0, 0, k * 0.19)
   }
-  box(head, gold, 0, 0.012, 0.302, 0.044, 0.221, 0.044)
-  for (let i = -2; i <= 2; i++) box(head, gold, 0.04 * i, -0.096, 0.271, 0.019, 0.119, 0.024)
   if (id % 3 === 0) {
-    for (let i = -4; i <= 4; i++)
-      box(head, dye, 0, 0.407 - 0.013 * i * i, 0.08 * i, 0.119, 0.256, 0.1, 0.25 * i)
-  } else if (id % 3 === 1) {
-    for (const k of [-1, 1]) spike(head, gold, k * 0.279, 0.244, 0, 0.119, 0.48, 0.11, 0, 0, -k * 0.68)
-    spike(head, dye, 0, 0.377, 0, 0.11, 0.24, 0.105)
+    tube(head, leather, 0, 0.149, 0, 0.227, 0.057, 0.228)
+    tube(head, dye, 0, 0.15, 0, 0.23, 0.026, 0.23)
   } else {
-    for (let i = -4; i <= 4; i++)
-      box(head, dye, 0.102 * i, 0.375 - 0.009 * i * i, 0, 0.108, 0.223, 0.126, 0, 0, -i * 0.18)
+    part(head, shoulderCap, armor, 0, 0.106, 0, 0.243, 0.242, 0.249)
+    tube(head, bronze, 0, 0.087, 0, 0.268, 0.035, 0.267)
+    for (const k of [-1, 1])
+      oval(head, armor, k * 0.173, -0.012, 0.133, 0.05, 0.135, 0.082, 0, k * 0.47, -k * 0.19)
+    if (id % 3 === 1) {
+      for (const k of [-1, 1]) spike(head, gold, k * 0.242, 0.241, 0, 0.095, 0.43, 0.09, 0, 0, -k * 0.72)
+    } else {
+      oval(head, dye, 0, 0.358, -0.035, 0.068, 0.134, 0.32, 0.22)
+      oval(head, bronze, 0, 0.298, -0.028, 0.076, 0.076, 0.226, 0.22)
+    }
   }
   bake(head)
   bake(body)
@@ -166,27 +210,35 @@ export function fighter(scene, b) {
       shin = group(thigh, 0, -0.401)
     oval(thigh, skin, 0, -0.19, 0, 0.144, 0.265, 0.133)
     tube(thigh, dark, 0, -0.108, 0, 0.153, 0.189, 0.154)
-    oval(shin, gold, 0, 0, 0.063, 0.133, 0.119, 0.103)
-    tube(shin, armor, 0, -0.17, 0, 0.112, 0.32, 0.115)
-    tube(shin, gold, 0, -0.28, 0, 0.124, 0.048, 0.125)
-    box(shin, dark, 0, -0.376, 0.056, 0.241, 0.15, 0.357)
+    oval(shin, skin, 0, -0.157, 0, 0.111, 0.24, 0.109)
+    if (k > 0) oval(shin, armor, 0, -0.119, 0.066, 0.12, 0.199, 0.082)
+    for (const y of [-0.08, -0.25]) tube(shin, leather, 0, y, 0.014, 0.118, 0.043, 0.125)
+    oval(shin, leather, 0, -0.365, 0.053, 0.125, 0.089, 0.19)
+    oval(shin, dark, 0, -0.427, 0.053, 0.126, 0.026, 0.194)
     const shoulder = group(body, k * 0.395, 0.588),
       arm = group(shoulder),
       elbow = group(arm, 0, -0.32),
       hand = group(elbow, 0, -0.338)
     oval(arm, skin, 0, -0.143, 0, 0.139, 0.238, 0.129)
-    oval(arm, dye, 0, 0.027, 0, 0.207, 0.158, 0.228)
-    tube(arm, gold, 0, -0.01, 0, 0.205, 0.048, 0.223)
-    if (id % 2) spike(arm, ivory, 0, 0.202, 0, 0.067, 0.17, 0.071)
-    tube(elbow, armor, 0, -0.144, 0, 0.111, 0.299, 0.11)
-    tube(elbow, gold, 0, -0.23, 0, 0.122, 0.066, 0.119)
+    oval(arm, skin, 0, 0, 0, 0.15, 0.149, 0.153)
+    if (k < 0) {
+      for (let i = 2; i >= 0; i--) {
+        const width = 0.218 - 0.018 * i
+        part(arm, shoulderCap, armor, -0.026, 0.039 - 0.086 * i, 0, width, i ? 0.102 : 0.186, width)
+        tube(arm, bronze, -0.026, 0.012 - 0.086 * i, 0, width, 0.028, width)
+      }
+      oval(arm, gold, -0.23, 0.063, 0, 0.018, 0.07, 0.07)
+    }
+    oval(elbow, skin, 0, -0.13, 0, 0.109, 0.213, 0.106)
+    tube(elbow, leather, 0, -0.179, 0, 0.112, 0.202, 0.111)
+    for (const y of [-0.089, -0.252]) tube(elbow, bronze, 0, y, 0, 0.119, 0.026, 0.118)
     oval(elbow, skin, 0, -0.335, 0, 0.099, 0.108, 0.106)
     for (const g of [thigh, shin, arm, elbow]) bake(g)
     limbs.push({ thigh, shin, shoulder, arm, elbow, hand })
   }
   const [right, left] = limbs,
     shield = group(left.hand)
-  if (id % 2) box(shield, dye, 0, 0, 0, 0.54, 0.79, 0.11)
+  if (id % 2) oval(shield, dye, 0, 0, 0, 0.31, 0.421, 0.08)
   else oval(shield, dye, 0, 0, 0, 0.39, 0.401, 0.077)
   for (let i = 0; i < 10; i++) {
     const a = (i * Math.PI) / 5

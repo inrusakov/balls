@@ -52,7 +52,7 @@ import { court } from './tribune.js'
 import { arena } from './mode.js'
 const cue = court(scene, 7)
 const pair = create(['A', 'B'], random)
-while (pair.time < 1) advance(pair)
+while (pair.time < 1.3) advance(pair)
 assert(pair.balls.some((b) => b.stride > 0))
 assert(pair.balls.some((b) => b.action?.type === 'throw' || b.spears < 2))
 const [weak, strong] = pair.balls
@@ -76,3 +76,51 @@ assert(!pair.volleys[0].hits.includes(weak.id))
 assert.equal(weak.hp, 42)
 assert.equal(arena.status(pair, { dead: true, fell: 41.123, kills: 4 }), '41,12 с')
 assert.equal(arena.status(pair, { winner: true }), 'Победа')
+import { fieldFor, clearance, contain, frameFor, depth, follow } from './field.js'
+for (const aspect of [0.44, 0.65, 1, 1.4, 1.9, 2.4]) {
+  const field = fieldFor(4, aspect)
+  const { zoom, centerZ } = frameFor(field, aspect)
+  assert(zoom > field.x + 0.55)
+  assert(zoom / aspect > (field.z - centerZ) * depth + 0.55)
+  assert(zoom / aspect > (field.z + centerZ) * depth + 5.25)
+  for (let i = 0; i < 100; i++) {
+    const b = { x: random() * 40 - 20, z: random() * 40 - 20 }
+    contain(field, b)
+    assert(clearance(field, b.x, b.z) >= 0.54999)
+  }
+  const duel = [
+    { x: -0.8, z: 0 },
+    { x: 0.8, z: 0 },
+  ]
+  const overview = follow(field, aspect, duel, true, null, 0)
+  let view = overview
+  for (let i = 0; i < 120; i++) view = follow(field, aspect, duel, false, view, 1 / 60)
+  assert(view.zoom < overview.zoom * 0.8)
+  for (let i = 0; i < 120; i++) view = follow(field, aspect, duel, true, view, 1 / 60)
+  assert(view.zoom > overview.zoom * 0.99)
+  const game = create(['A', 'B', 'C', 'D'], random, aspect)
+  while (game.finish.length < 4 && game.time < 90) {
+    advance(game)
+    const living = game.balls.filter((b) => !b.dead)
+    view = follow(field, aspect, living, false, view, 1 / 60)
+    for (const b of living) {
+      assert(clearance(game.field, b.x, b.z) >= 0.5499)
+      assert(Math.abs(b.x - view.x) + 1 <= view.zoom)
+      assert((view.z - b.z) * depth + 2 <= view.zoom / aspect)
+      assert((b.z - view.z) * depth + 0.5 <= view.zoom / aspect)
+    }
+  }
+  assert.equal(game.finish.length, 4)
+}
+// A wounded fighter can land a melee hit before the arrows arrive.
+const chase = create(['A', 'B'], () => 0)
+chase.time = 25
+const [runner, rival] = chase.balls
+Object.assign(runner, { x: 2.5, z: 0, hp: 32, spears: 0, next: 0 })
+Object.assign(rival, { x: 4.1, z: 0, hp: 100, spears: 0, next: 40 })
+chase.volleys.push({ x: 0, z: 0, start: 25, end: 28, done: false, hits: [] })
+advance(chase)
+assert(runner.evading)
+while (chase.time < 27.9) advance(chase)
+assert(!runner.evading && rival.hp < 100)
+assert(Math.hypot(runner.x, runner.z) > 2.65)
