@@ -1,3 +1,4 @@
+import { icon } from './icons.js'
 import { session } from './play.js'
 const $ = (id) => document.getElementById(id)
 function button(text, click) {
@@ -58,12 +59,13 @@ export function lobby(modes, app) {
   }
   async function send(op, args = {}) {
     const previous = auth
+    const sent = performance.now()
     const request = op === 'list' ? ++listRequest : null
     try {
       const res = await fetch('/api/room', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ op, ...auth, ...args }),
+        body: JSON.stringify({ op, ...auth, ...args, rev: op === 'poll' ? room?.rev : undefined }),
         signal: globalThis.AbortSignal?.timeout?.(10000),
       })
       const data = await res.json()
@@ -71,6 +73,14 @@ export function lobby(modes, app) {
       if (!res.ok) {
         if (res.status === 410 && auth) clear()
         notify(data.error)
+        return
+      }
+      const latency = (performance.now() - sent) / 2
+      if (data.unchanged) {
+        if (room?.rev === data.rev && data.now > room.now) {
+          room.now = data.now
+          game?.update(room, latency)
+        }
         return
       }
       if (data.rooms) return showRooms(data.rooms)
@@ -88,7 +98,8 @@ export function lobby(modes, app) {
           screen('room')
           app.choose(modes.find((m) => m.id === data.mode))
           game = session(data, send)
-          game.update(data)
+          game.update(data, latency)
+          $('actions').replaceChildren()
           $('actions').hidden = true
           app.begin(
             game,
@@ -98,7 +109,7 @@ export function lobby(modes, app) {
           $('back').textContent = data.owner ? 'Вернуться в лобби' : 'Выйти из лобби'
           $('repeat').hidden = true
           if (!document.body.classList.contains('running')) $('error').append(button('Назад', quit))
-        } else game.update(data)
+        } else game.update(data, latency)
       } else {
         if (game) {
           app.reset()
@@ -195,7 +206,10 @@ export function lobby(modes, app) {
       $('plus').click()
     }
   }
-  for (const m of modes) $(m.id).onclick = () => send('mode', { mode: m.id })
+  for (const m of modes) {
+    $(m.id).querySelector('strong').prepend(icon(m.id))
+    $(m.id).onclick = () => send('mode', { mode: m.id })
+  }
   $('setup').onsubmit = (e) => {
     e.preventDefault()
     if (room.owner) send('start')
@@ -215,7 +229,7 @@ export function lobby(modes, app) {
   async function poll() {
     if (auth) await send('poll')
     else if (!$('browse').hidden) await send('list')
-    setTimeout(poll, game ? 450 : 1450)
+    setTimeout(poll, game ? (room.game.manual.filter(Boolean).length > 1 ? 300 : 3500) : 1300)
   }
   poll()
 }

@@ -1,6 +1,7 @@
 export function mount(modes) {
   const $ = (id) => document.getElementById(id)
-  let net
+  let lastRanking = '',
+    net
   let mode = modes[0]
   function render() {
     if (playing) mode.render(race)
@@ -84,6 +85,7 @@ export function mount(modes) {
   }
   const names = () => [...$('entries').querySelectorAll('input')].map((input) => input.value.trim())
   function setup(list, focus) {
+    lastRanking = ''
     $('entries').replaceChildren()
     list.forEach((name, id) => {
       const row = line(id)
@@ -143,6 +145,7 @@ export function mount(modes) {
   }
   function start() {
     try {
+      lastRanking = ''
       mode.prepare()
     } catch (error) {
       console.error(error)
@@ -167,6 +170,11 @@ export function mount(modes) {
     return [Math.floor(time / 60), Math.floor(time % 60)].map((n) => String(n).padStart(2, '0')).join(':')
   }
   function ranking(id, balls) {
+    if (id === 'ranking') {
+      const key = balls.map((b) => [b.id, b.time, mode.status?.(race, b)].join(':')).join('|')
+      if (key === lastRanking) return
+      lastRanking = key
+    }
     $(id).replaceChildren(
       ...balls.map((b, i) => {
         const row = line(b.id)
@@ -191,7 +199,10 @@ export function mount(modes) {
       $('countdown').textContent = n || ''
       buffer = Math.min(0.05, Math.max(0, -remaining))
     } else buffer += Math.min(dt, 0.05) // Avoid skipping entire sections after a suspended frame.
-    if (net) buffer = target - race.time
+    if (net) {
+      race = net.repair(mode, race)
+      buffer = target - race.time
+    }
     const { step } = mode
     while (buffer >= step && race.finish.length < race.balls.length) {
       net?.before(race)
@@ -217,7 +228,7 @@ export function mount(modes) {
       )
     }
     render()
-    if (places === race.balls.length) {
+    if (places === race.balls.length && (!net || net.confirmed(race))) {
       $('live').hidden = true
       ranking('order', race.finish)
       $('result').showModal()

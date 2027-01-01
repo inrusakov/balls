@@ -240,7 +240,7 @@ export function meadow(canvas, race) {
   const c = canvas.getContext('2d')
   const w = canvas.clientWidth,
     h = canvas.clientHeight
-  const dpr = Math.min(2, devicePixelRatio)
+  const dpr = Math.min(2, devicePixelRatio, Math.sqrt(3200000 / (w * h)))
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
@@ -248,14 +248,15 @@ export function meadow(canvas, race) {
   c.setTransform(dpr, 0, 0, dpr, 0, 0)
   const { balls, time, shots } = race
   const mobile = w <= 780
-  const bottom = mobile ? h * 0.725 : h - 22
+  const bottom = mobile ? h * (race.balls.some((b) => b.manual) ? 0.65 : 0.725) : h - 14
   const top = Math.min(bottom * 0.43, Math.max(142, bottom * (balls.length > 7 ? 0.235 : 0.33)))
   const lane = (bottom - top) / balls.length
   const p = progress(race),
     lead = p * distance
-  const left = mobile ? 0 : 248
+  const docked = !mobile && canvas.clientHeight < innerHeight - 60
+  const left = mobile || docked ? 0 : 248
   const area = w - left
-  const scale = Math.min(1.6, lane / 98, area / 375)
+  const scale = Math.min(docked ? 2.45 : 1.6, lane / 98, area / 375)
   const min = Math.min(...balls.map((b) => b.s))
   const zoom = (area * 0.55) / Math.max(28, lead - min)
   const head = left + area * (0.39 + 0.34 * Math.min(1, lead / 34))

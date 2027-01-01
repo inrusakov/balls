@@ -151,7 +151,7 @@ export function draw(canvas, r) {
     h = canvas.clientHeight
   if (!w || !h) return
   const c = canvas.getContext('2d'),
-    dpr = Math.min(2, devicePixelRatio)
+    dpr = Math.min(2, devicePixelRatio, Math.sqrt(3200000 / (w * h)))
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
@@ -161,7 +161,7 @@ export function draw(canvas, r) {
   const t = r.time,
     live = r.balls.filter((b) => !b.dead)
 
-  const pad = Math.min(48, w * 0.09, h * 0.11)
+  const pad = Math.min(w > 780 ? Math.min(78, Math.max(52, h * 0.08)) : 48, w * 0.09, h * 0.11)
   const base = Math.min((w - 2 * pad) / r.w, (h - 2 * pad) / r.h)
   const xs = live.map((b) => b.x),
     ys = live.map((b) => b.y)
@@ -195,7 +195,10 @@ export function draw(canvas, r) {
   const size = (b) =>
     Math.min(
       pad * 0.97 + Math.min(18, Math.max(0, scale / base - 1) * 9),
-      Math.max(14 * factor, radius(b.power) * scale * 0.91),
+      Math.max(
+        (w > 780 ? Math.min(30, Math.max(19, h * 0.03)) : 14) * factor,
+        radius(b.power) * scale * (w > 780 ? 1.06 : 0.91),
+      ),
     )
   for (let i = 0; i < 52; i++) {
     const x = (i * 179.53 + t * 2) % w,

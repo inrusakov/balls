@@ -46,7 +46,11 @@ export function follow(field, aspect, living, wide, previous, dt) {
     far = Math.min(...zs)
   const midX = (left + right) / 2,
     midZ = (near + far) / 2 - 1.18
-  const close = Math.max(3.55, (right - left) / 2 + 1.85, aspect * ((depth * (near - far)) / 2 + 2.6))
+  const close = Math.max(
+    3.55,
+    (right - left) / 2 + 1.85,
+    aspect * ((depth * (near - far)) / 2 + (aspect > 1.3 ? 2.3 : 2.6)),
+  )
   const amount = wide ? 0 : Math.min(1, Math.max(0, (full.zoom - close) / 1.5))
   const mix = (a, b, t) => a + (b - a) * t
   const targetX = amount * midX,

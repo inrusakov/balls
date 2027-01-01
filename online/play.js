@@ -1,3 +1,4 @@
+import { icon } from './icons.js'
 import { phases } from '../modes/marbles/phases.js'
 const options = {
   marbles: phases.map((p) => p.name),
@@ -15,7 +16,13 @@ export function session(room, send) {
     turn = 0,
     until = 0,
     last = '',
-    sample = 0
+    sample,
+    clock,
+    offset = 0,
+    best = Infinity,
+    applied = 0,
+    rewind = false
+  const initialManual = [...manual]
   const votes = [0, 0, 0, 0]
   function decide(n) {
     // One automatic ballot per bot. Ties use the shared game seed.
@@ -27,12 +34,48 @@ export function session(room, send) {
     return tied[Math.floor(random() * tied.length)]
   }
   return {
-    update(next) {
+    update(next, latency = 0) {
+      // Only replay if an input arrived after its effect was already simulated.
+      const events = next.game.events
+      for (let i = room.game.events.length; i < events.length; i++) {
+        const e = events[i]
+        if (e.at <= applied && (horses || e.type === 'bot' || e.serial < turn)) rewind = true
+      }
       room = next
-      sample = performance.now()
+      const now = performance.now()
+      best = Math.min(best, latency)
+      if (latency <= best + 80) offset = room.now - start + latency - now
+      if (clock == null) {
+        sample = now
+        clock = now + offset
+      }
     },
-    // Never advance beyond the minimum timestamp of an unseen input.
-    time: () => (room.now - start + Math.min(760, performance.now() - sample)) / 1000,
+    time(now = performance.now()) {
+      const elapsed = Math.max(0, now - sample)
+      sample = now
+      // Local frames keep advancing between packets. Correct clock drift at up to 5%.
+      const drift = now + offset - clock - elapsed
+      clock += elapsed + Math.max(-elapsed * 0.05, Math.min(elapsed * 0.05, drift))
+      return clock / 1000
+    },
+    repair(mode, r) {
+      if (!rewind) return r
+      rewind = false
+      seed = room.game.seed
+      manual = [...initialManual]
+      applied = index = turn = 0
+      votes.fill(0)
+      last = ''
+      const copy = this.create(
+        mode,
+        r.balls.map((b) => b.name),
+      )
+      if (r.camera) copy.camera = r.camera
+      return copy
+    },
+    confirmed(r) {
+      return !multi() || room.now - start + 450 >= r.time * 1000
+    },
     create(mode, names) {
       const race = mode.create(names, random, multi() ? 1.2 : undefined)
       if (horses)
@@ -42,6 +85,7 @@ export function session(room, send) {
       return race
     },
     before(r) {
+      applied = r.time * 1000
       const { events } = room.game
       while (events[index]?.at <= r.time * 1000) {
         const e = events[index++]
@@ -67,8 +111,9 @@ export function session(room, send) {
           : room.mode === 'evolution'
             ? [12, 28, 44][turn]
             : 4 + 15 * turn
-      box.hidden = !multi() || r.time <= 0 || r.won != null || (horses ? !!b.time : deadline == null)
-      if (box.hidden) return
+      const hide = !multi() || r.time <= 0 || r.won != null || (horses ? !!b.time : deadline == null)
+      if (box.hidden !== hide) box.hidden = hide
+      if (hide) return
       const locked = performance.now() < until
       const labels = horses
         ? [0, 1].map((i) =>
@@ -84,24 +129,28 @@ export function session(room, send) {
           ' через ' +
           Math.ceil(deadline - r.time) +
           ' с'
-      const key = title + labels.join() + locked + turn + (b.serial || 0)
+      const key = title + labels.join() + locked + (deadline - r.time < 0.55) + turn + (b.serial || 0)
       if (key === last) return
       last = key
-      box.replaceChildren()
-      const caption = document.createElement('span')
+      const caption = box.firstElementChild ?? document.createElement('span')
       caption.textContent = title
-      box.append(caption)
+      if (!caption.parentNode) box.append(caption)
       labels.forEach((s, choice) => {
-        const btn = document.createElement('button')
-        btn.textContent = s
+        const btn = box.children[choice + 1] ?? document.createElement('button')
+        const symbol = horses ? (b.stock[choice]?.spell.name ?? 'Заряд') : options[room.mode][choice]
+        if (btn.dataset.symbol !== symbol) {
+          btn.dataset.symbol = symbol
+          btn.replaceChildren(icon(symbol), document.createTextNode(s))
+        } else btn.lastChild.data = s
+        btn.setAttribute('aria-label', s)
         const item = b.stock?.[choice]
-        btn.disabled = locked || (horses ? !item || item.used : deadline - r.time < 0.95)
+        btn.disabled = locked || (horses ? !item || item.used : deadline - r.time < 0.55)
         btn.onclick = () => {
           if (performance.now() < until) return
-          until = performance.now() + (horses ? 950 : 1600)
+          until = performance.now() + (horses ? 600 : 1600)
           send('act', { choice, round: room.game.round, serial: item?.serial ?? turn })
         }
-        box.append(btn)
+        if (!btn.parentNode) box.append(btn)
       })
     },
   }

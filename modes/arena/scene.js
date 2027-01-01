@@ -302,7 +302,7 @@ export function createView(canvas, overlay) {
       dt = Math.min(0.06, t - last)
     if (!w || !h) return
     last = t
-    const ratio = Math.min(1.65, devicePixelRatio)
+    const ratio = Math.min(1.65, devicePixelRatio, Math.sqrt(3000000 / (w * h)))
     if (overlay.width !== Math.round(w * ratio) || overlay.height !== Math.round(h * ratio)) {
       renderer.setPixelRatio(ratio)
       renderer.setSize(w, h, false)

@@ -108,7 +108,7 @@ async function api(db, q) {
         r.players.length === JSON.parse(row.data).players.length &&
         !r.players.some((p) => !p.bot && t - p.seen > ttl)
       )
-        return reply(state(r, me, row.rev, t))
+        return reply(q.rev === row.rev ? { unchanged: true, rev: row.rev, now: t } : state(r, me, row.rev, t))
       me.seen = t
       if (op === 'leave' && host === me) {
         await sql('DELETE FROM rooms WHERE id=?', r.id).run()
@@ -122,7 +122,7 @@ async function api(db, q) {
             p.bot = true
             p.key = null
             p.absent = true
-            g.events.push({ at: t - g.start + 900, player: i, type: 'bot' })
+            g.events.push({ at: t - g.start + 450, player: i, type: 'bot' })
           }
         if (op === 'act') {
           requireThat(q.round === g.round && t >= g.start && t - g.start < 180000, 'Раунд завершён')
@@ -136,7 +136,7 @@ async function api(db, q) {
           requireThat(g.events.length < 1200, 'Лимит действий')
           me.last = t
           g.events.push({
-            at: t - g.start + 900,
+            at: t - g.start + 450,
             player: r.players.indexOf(me),
             type: 'act',
             choice: q.choice,

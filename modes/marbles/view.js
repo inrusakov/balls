@@ -358,11 +358,7 @@ export function view(canvas, map) {
     const bowl = group(f.start)
     bowl.position.z -= f.offset
     const cone = new T.CylinderGeometry(f.rim, f.hole, f.depth, 128, 1, true)
-    const wall = mesh(
-      cone,
-      new T.MeshPhongMaterial({ map: spiral, side: T.DoubleSide, shininess: 12 }),
-      bowl,
-    )
+    const wall = mesh(cone, new T.MeshPhongMaterial({ map: spiral, side: T.DoubleSide, shininess: 12 }), bowl)
     wall.position.y = -f.depth / 2
     for (const [r, y, color] of [
       [f.rim, 0, violet],
@@ -675,12 +671,14 @@ export function view(canvas, map) {
     shot.style.opacity = Math.min(1, (1.5 - age) / 0.6)
     shot.style.transform = `translate(${x - dx * (1 - u)}px,${y - dy * (1 - u) - 55 * Math.sin(u * Math.PI)}px) rotate(${Math.atan2(dy, dx)}rad) scale(${e.hit ? 1 + (age - 0.9) * 3 : 0.5 + u * 0.5})`
   }
-  let mobile
+  let dock = 0,
+    mobile
   function resize() {
     const w = innerWidth,
       h = innerHeight
-    mobile = w <= 720
-    renderer.setPixelRatio(Math.min(1.6, devicePixelRatio))
+    dock = parseFloat(getComputedStyle(document.body).getPropertyValue('--dock')) || 0
+    mobile = w <= 720 || (w <= 780 && !!document.getElementById('actions'))
+    renderer.setPixelRatio(Math.min(1.6, devicePixelRatio, Math.sqrt(3000000 / (w * h))))
     renderer.setSize(w, h, false)
     sky(document.querySelector('#sky'), w, h)
   }
@@ -695,14 +693,14 @@ export function view(canvas, map) {
   function frameGroup(active, time) {
     const w = innerWidth,
       h = innerHeight
-    const left = mobile ? 0 : 245 + w * 0.03
+    const left = mobile || dock ? 0 : 245 + w * 0.03
     const head = document.querySelector('#head').getBoundingClientRect()
-    const reserve =
-      head.left > w * 0.68 && head.bottom > h * 0.26 ? Math.min(w * 0.23, w - head.left + 8) : 0
-    sideSpace +=
-      (reserve - sideSpace) * (time === 0 ? 1 : 1 - Math.exp(-4 * Math.max(0, time - lastTime)))
-    const bottom = mobile ? h * 0.29 + 8 : 0
-    const top = Math.min(h * 0.25, mobile ? 106 : 124)
+    const reserve = head.left > w * 0.68 && head.bottom > h * 0.26 ? Math.min(w * 0.23, w - head.left + 8) : 0
+    sideSpace += (reserve - sideSpace) * (time === 0 ? 1 : 1 - Math.exp(-4 * Math.max(0, time - lastTime)))
+    const bottom = mobile
+      ? h * (document.getElementById('actions')?.hidden === false ? 0.34 : 0.29) + 8
+      : dock
+    const top = Math.min(h * 0.25, mobile ? 106 : dock ? 58 : 124)
     const focal = h / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))
     const bounds = new T.Box3()
     for (const b of active) bounds.expandByPoint(marbles[b.id].ball.position)
@@ -715,11 +713,7 @@ export function view(canvas, map) {
     const loop = Math.max(...map.forks.map((start) => near(start + 17, start + 72)))
     const section = active.find((b) => b.free)?.free.section
     const badge = document.querySelector('#section')
-    const label = section
-      ? section.hole
-        ? 'Воронка'
-        : 'Двойные диски'
-      : ''
+    const label = section ? (section.hole ? 'Воронка' : 'Двойные диски') : ''
     const gates = near(map.wheels[0].s - 10, map.wheels[0].s + 1, 17)
     const bars = near(map.bigBars[0].s - 9, map.bigBars[0].s + 5)
     const stage = map.stages.find(({ start, end }) => near(start, end) > 0.5)
@@ -732,8 +726,7 @@ export function view(canvas, map) {
       ? section
       : map.funnels.find((f) => focus > f.start - 22 && focus < f.landing + 22)
     const blend = time === 0 ? 1 : 1 - Math.exp(-4 * dt)
-    fall +=
-      ((section?.disks ? 1 : drop ? near(drop.start - 10, drop.landing + 6, 19) : 0) - fall) * blend
+    fall += ((section?.disks ? 1 : drop ? near(drop.start - 10, drop.landing + 6, 19) : 0) - fall) * blend
     swirl += ((section?.hole ? 1 : f ? near(f.start, f.landing, 22) : 0) - swirl) * blend
     if (drop) {
       const hub = position(0, drop.start + 9, 0)
@@ -824,10 +817,7 @@ export function view(canvas, map) {
       )
       label.classList.toggle('boosted', boosted)
       label.classList.toggle('slowed', !!b.slow)
-      label.classList.toggle(
-        'caught',
-        race.event?.kind === 2 && race.event.hit && race.event.target === b,
-      )
+      label.classList.toggle('caught', race.event?.kind === 2 && race.event.hit && race.event.target === b)
     })
     if (playing) {
       if (active.length) frameGroup(active, race.time)
@@ -900,7 +890,7 @@ export function view(canvas, map) {
       top: y - size,
       bottom: y + size,
     }))
-    const limit = mobile ? 4 : innerWidth * 0.03 + 250
+    const limit = mobile || dock ? 4 : innerWidth * 0.03 + 250
     if (document.body.classList.contains('running'))
       blocked.push(document.querySelector('#head').getBoundingClientRect())
     for (const { label, stem, x, y, size, width } of points) {

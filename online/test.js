@@ -29,6 +29,13 @@ const [guest] = await Promise.all([
 await call('start', guest, {}, 403)
 const data = await call('start', host)
 assert.equal(data.players.length, 3)
+const heartbeat = await call('poll', host, { rev: data.rev })
+assert(heartbeat.unchanged && !heartbeat.game)
+const clock = session(data)
+clock.update(data)
+const now = performance.now()
+const initial = clock.time(now)
+assert(Math.abs(clock.time(now + 3700) - initial - 3.7) < 0.001)
 assert.equal((await call('list')).rooms.length, 0)
 const real = Date.now
 Date.now = () => data.game.start + 10
@@ -65,16 +72,22 @@ for (const mode of [
   function play(delayed) {
     const log = room.game.events
     const net = session({ ...room, game: { ...room.game, events: delayed ? [] : log } })
-    const r = net.create(mode, ['А', 'Б', 'В'])
+    let r = net.create(mode, ['А', 'Б', 'В'])
+    let arrived = false
     if (mode.id === 'evolution') assert.equal(r.food.length, 0)
     let checked = false
     while (r.finish.length < 3 && r.time < 150) {
-      if (delayed && r.time > 0.65) net.update(room)
+      if (delayed && !arrived && r.time > 27) {
+        arrived = true
+        net.update(room)
+        r = net.repair(mode, r)
+      }
       net.before(r)
       mode.advance(r, mode.step)
       if (mode.id === 'horses' && r.time >= 23 && r.time < 23.1) assert.equal(r.balls[0].stock.length, 2)
-      if (mode.id === 'marbles' && r.time >= 5 && r.time < 6) assert.equal(r.phase, 1)
-      if (mode.id === 'evolution' && r.buff && !checked) {
+      if ((!delayed || arrived) && mode.id === 'marbles' && r.time >= 5 && r.time < 6)
+        assert.equal(r.phase, 1)
+      if ((!delayed || arrived) && mode.id === 'evolution' && r.buff && !checked) {
         assert.equal(r.buff.kind, 1)
         checked = true
       }
