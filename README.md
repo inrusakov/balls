@@ -1,12 +1,13 @@
-# Три игровых режима
+# Четыре игровых режима
 
-Каждая папка в `modes/` — самостоятельный проект со страницей запуска, игровым кодом, ресурсами, зависимостями и тестами. Корень объединяет три режима в одном меню.
+Каждая папка в `modes/` — самостоятельный проект со страницей запуска, игровым кодом, ресурсами, зависимостями и тестами. Корень объединяет четыре режима в одном меню.
 
 | Режим | Исходники и инструкция | Готовая сборка | Запуск |
 | --- | --- | --- | --- |
 | Шарики | [modes/marbles](modes/marbles/) | `dist/marbles/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/marbles/index.html) |
 | Скачки · Коныки Стойца | [modes/horses](modes/horses/) | `dist/horses/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/horses/index.html) |
 | Бой гладиаторов · Арена Седоклитора | [modes/arena](modes/arena/) | `dist/arena/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/arena/index.html) |
+| Эволюция · Питательная маслушка | [modes/evolution](modes/evolution/) | `dist/evolution/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/evolution/index.html) |
 
 ## Как забрать один режим
 
@@ -16,13 +17,14 @@
 git archive --format=zip -o horses.zip HEAD:modes/horses
 git archive --format=zip -o marbles.zip HEAD:modes/marbles
 git archive --format=zip -o arena.zip HEAD:modes/arena
+git archive --format=zip -o evolution.zip HEAD:modes/evolution
 ```
 
-В извлечённой папке нужны Node.js 22.12+ и npm. Выполните `npm ci`, затем `npm run dev` для разработки или `npm run build` для публикации. Перенесите содержимое полученной папки `dist/` на статический HTTP-сервер. Шарики и арена используют WebGL 2, скачки — Canvas 2D.
+В извлечённой папке нужны Node.js 22.12+ и npm. Выполните `npm ci`, затем `npm run dev` для разработки или `npm run build` для публикации. Перенесите содержимое полученной папки `dist/` на статический HTTP-сервер. Шарики и арена используют WebGL 2, скачки и эволюция — Canvas 2D.
 
 ## Как встроить готовую игру
 
-Можно сразу подключить один режим без общего меню. Замените `horses` на `marbles` для шариков или на `arena` для арены. При собственном размещении укажите адрес своей сборки.
+Можно сразу подключить один режим без общего меню. Замените `horses` на `marbles` для шариков, на `evolution` для эволюции или на `arena` для арены. При собственном размещении укажите адрес своей сборки.
 
 ```html
 <iframe src="https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/horses/index.html"
@@ -43,12 +45,13 @@ document.querySelector('iframe').src = '/horses/index.html#' + params
 
 | Команда | Результат |
 | --- | --- |
-| `npm run dev` | Общее меню и три игры для разработки |
-| `npm run build` | Меню в `dist/` и три самостоятельные сборки в подкаталогах |
+| `npm run dev` | Общее меню и четыре игры для разработки |
+| `npm run build` | Меню в `dist/` и четыре самостоятельные сборки в подкаталогах |
 | `npm run build:horses` | Только скачки |
 | `npm run build:marbles` | Только шарики |
 | `npm run build:arena` | Только арена |
-| `npm run test:horses` , `npm run test:marbles` или `npm run test:arena` | Тесты выбранной игры |
+| `npm run build:evolution` | Только эволюция |
+| `npm run test:horses`, `npm run test:marbles`, `npm run test:arena` или `npm run test:evolution` | Тесты выбранной игры |
 | `npm test` | Проверка копий интерфейса и все наборы тестов |
 
 ## Изменение кода

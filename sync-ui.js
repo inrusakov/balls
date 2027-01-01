@@ -1,6 +1,6 @@
 // Bundle local copies so a single mode directory is a complete npm project.
 import { readFileSync, writeFileSync } from 'node:fs'
-for (const mode of ['marbles', 'horses', 'arena']) {
+for (const mode of ['marbles', 'horses', 'arena', 'evolution']) {
   for (const file of ['player.js', 'base.css']) {
     const path = `modes/${mode}/${file}`
     const source = readFileSync(file)

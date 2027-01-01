@@ -1,0 +1,108 @@
+.evolution.running {
+  background: #031328 url('./ocean.webp') center / 100% 100% no-repeat;
+}
+.evolution.running :is(#sky, #cosmos, #world, #planet, .comet, .labels, .shot, #shade) {
+  display: none;
+}
+.evolution.running header {
+  padding: 10px 12px;
+  pointer-events: none;
+}
+.evolution.running nav {
+  pointer-events: auto;
+}
+.evolution .microbe {
+  position: static;
+  width: 42px;
+  height: 35px;
+  flex: none;
+}
+.evolution :is(#ranking, #order) .microbe {
+  width: 26px;
+  height: 22px;
+}
+.evolution.running #pond {
+  inset: 54px 0 0 255px;
+  width: calc(100% - 255px);
+  height: calc(100dvh - 54px);
+}
+.evolution.running #live {
+  left: 10px;
+  top: 10px;
+  width: 245px;
+  max-height: calc(100dvh - 20px);
+  padding: 14px;
+  background: #041627ea;
+  border-color: #6bfce64a;
+}
+.evolution #ranking {
+  max-height: calc(100dvh - 168px);
+  overflow: auto;
+}
+.evolution #ranking .line {
+  font-size: 12px;
+  padding: 0 6px;
+  gap: 4px;
+}
+.evolution #section:not(:empty),
+.evolution #stop {
+  color: #8ffff0;
+}
+.evolution .primary {
+  background: linear-gradient(110deg, #007d87, #2255bd);
+  box-shadow: 0 6px 24px #18d6ce38;
+}
+.evolution #result {
+  width: min(94vw, 440px);
+}
+.evolution #result:before {
+  content: '';
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.5;
+  background: url(./cover.webp) center/cover;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+@media (max-width: 780px) {
+  .evolution.running nav button {
+    width: 32px;
+    height: 32px;
+  }
+  .evolution.running #pond {
+    inset: 44px 0 auto;
+    width: 100%;
+    height: calc(74dvh - 44px);
+  }
+  .evolution.running #live {
+    left: 2%;
+    top: auto;
+    bottom: 6px;
+    width: 96%;
+    padding: 8px;
+    max-height: 25dvh;
+  }
+  .evolution #ranking {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: calc(25dvh - 79px);
+  }
+  .evolution #ranking .line {
+    min-width: 0;
+    font-size: 11px;
+    height: 27px;
+    padding: 0 3px;
+  }
+  .evolution #section:not(:empty) {
+    position: absolute;
+    top: 11px;
+    right: 12px;
+    font-size: 12px;
+  }
+  .evolution #timer {
+    margin: 0 0 6px;
+  }
+  .evolution #stop {
+    margin: 0 auto;
+  }
+}

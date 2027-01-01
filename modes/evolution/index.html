@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Эволюция · Питательная маслушка</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./base.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./scene.css" />
+  <body>
+    <canvas id="pond" hidden></canvas>
+    <div id="shade"></div>
+    <header>
+      <nav>
+        <button id="sound" aria-label="Включить звук"></button
+        ><button id="full" aria-label="На весь экран"></button>
+      </nav>
+    </header>
+    <main>
+      <form id="setup" class="panel">
+        <img class="banner" src="./cover.webp" alt="Эволюция · Питательная маслушка" />
+        <h2>Участники <small id="count"></small></h2>
+        <div id="entries"></div>
+        <button type="button" id="add">＋　Добавить участника</button>
+        <button class="primary">
+          <svg viewBox="0 0 20 20">
+            <path d="M4 3 Q4 1 6 2 L17 9 Q19 10 17 11 L6 18 Q4 19 4 17Z" fill="currentColor" /></svg
+          ><span id="startText">Начать эволюцию</span>
+        </button>
+      </form>
+      <p id="error" role="alert" hidden>Не удалось запустить эволюцию.</p>
+    </main>
+    <section id="live" class="panel" hidden>
+      <h2 id="timer"></h2>
+      <div id="section"></div>
+      <div id="ranking"></div>
+      <button id="stop">Завершить игру</button>
+    </section>
+    <div id="countdown"></div>
+    <dialog id="result" class="panel">
+      <h2>Итоги эволюции</h2>
+      <div id="order"></div>
+      <button id="repeat" class="primary">Сыграть ещё</button><button id="back">К участникам</button>
+    </dialog>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

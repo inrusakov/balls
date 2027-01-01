@@ -1,0 +1,21 @@
+body:not(.running) {
+  background: radial-gradient(ellipse at top, #095463, #020f26 80%);
+}
+main {
+  justify-content: center;
+  padding: 82px 16px 24px;
+}
+#setup {
+  width: min(100%, 440px);
+}
+.banner {
+  width: 100%;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+#error {
+  position: fixed;
+  bottom: 0;
+  background: #321738;
+  padding: 10px;
+}

@@ -24,7 +24,7 @@ main {
 }
 #modes {
   display: grid;
-  grid-template-rows: auto repeat(3, 1fr);
+  grid-template-rows: auto repeat(4, 1fr);
   gap: 12px;
   container-type: inline-size;
 }
@@ -177,4 +177,17 @@ main {
   #entries {
     max-height: 210px;
   }
+}
+#evolution {
+  --art: url('./modes/evolution/cover.webp');
+  --position: 54% 36%;
+}
+#evolution[aria-pressed='true'] {
+  border-color: #bafff4;
+  box-shadow:
+    0 0 0 3px #14c2b9,
+    0 6px 32px #34dec655;
+}
+#evolution[aria-pressed='true'] .pick {
+  background: #007d87;
 }

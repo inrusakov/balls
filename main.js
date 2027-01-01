@@ -3,4 +3,5 @@ import { marbles } from './modes/marbles/mode.js'
 import { horses } from './modes/horses/mode.js'
 
 import { arena } from './modes/arena/mode.js'
-mount([marbles, horses, arena])
+import { evolution } from './modes/evolution/mode.js'
+mount([marbles, horses, arena, evolution])
