@@ -6,21 +6,21 @@ import { hue } from './combat.js'
 const tau = Math.PI * 2
 const tint = (id) => 'hsl(' + hue(id) + ' 95% 63%)'
 const floorSize = 1024
-function sand() {
+function stoneFloor() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = floorSize
   const c = canvas.getContext('2d')
   const g = c.createRadialGradient(512, 512, 50, 512, 512, 515)
-  g.addColorStop(0, '#e2af78')
-  g.addColorStop(0.82, '#ba814e')
-  g.addColorStop(1, '#61402f')
+  g.addColorStop(0, '#d9e8ef')
+  g.addColorStop(0.82, '#acc5d5')
+  g.addColorStop(1, '#768fa5')
   c.fillStyle = g
   c.fillRect(0, 0, 1024, 1024)
   for (let i = 0; i < 42000; i++) {
-    c.fillStyle = i % 2 ? '#36171724' : '#ffefd835'
+    c.fillStyle = i % 2 ? '#263f5920' : '#f8fdff55'
     c.fillRect(Math.random() * 1024, Math.random() * 1024, Math.random() * 5, 2)
   }
-  c.strokeStyle = '#7c342897'
+  c.strokeStyle = '#38567284'
   for (const r of [90, 100, 124, 449, 470, 483]) {
     c.beginPath()
     c.arc(512, 512, r, 0, tau)
@@ -31,7 +31,7 @@ function sand() {
     c.save()
     c.translate(512, 512)
     c.rotate((i * tau) / 32)
-    c.fillStyle = '#ffe2a37d'
+    c.fillStyle = '#f6fcffad'
     c.fillRect(455, -3, 26, 6)
     if (i % 4 === 0) {
       c.beginPath()
@@ -52,7 +52,8 @@ function buildSite(scene, r, texture) {
     yellow = 0xf5a523,
     rust = 0x8e3721
   box(g, 0x56352e, 0, -0.7, 0, 130, 0.4, 130)
-  const mat = new T.MeshStandardMaterial({ map: texture, roughness: 1 })
+  // Keep the stone cool under the warm rim light on the fighters.
+  const mat = new T.MeshBasicMaterial({ map: texture })
   const floor = new T.Mesh(new T.CircleGeometry(r, 96), mat)
   floor.rotation.x = -Math.PI / 2
   floor.position.y = 0.002
@@ -65,20 +66,20 @@ function buildSite(scene, r, texture) {
       w = (tau * (r + 0.3)) / 64
     const h = z > 0 ? 0.46 : 0.93
     for (const [dy, width, depth, color] of [
-      [0, w * 0.98, 0.54, concrete],
-      [h / 2, w, 0.58, i % 2 ? dark : yellow],
+      [0, w * 0.98, 0.54, 0x515663],
+      [h / 2, w, 0.58, i % 2 ? 0x191c28 : 0xc98a30],
     ]) {
       box(g, color, (r + 0.27) * x, h / 2 + dy - 0.06, (r + 0.27) * z, width, dy ? 0.1 : h, depth, 0, a)
     }
     if (i % 4 === 0) {
-      tube(g, rust, x * (r + 0.55), h * 0.6, z * (r + 0.55), 0.096, h * 1.6, 0.096)
+      tube(g, 0x553535, x * (r + 0.55), h * 0.6, z * (r + 0.55), 0.096, h * 1.6, 0.096)
       oval(g, 0xffcf5a, x * (r + 0.55), h * 1.43, z * (r + 0.55), 0.14, 0.12, 0.14)
     }
     if (i % 2 === 0 && z < 0.1) {
       const R = r + 1.25,
         H = 1.6 + Math.sin(a * 7) * 0.4
       box(g, dark, R * x, H / 2, R * z, 0.08, H, 0.08)
-      for (const y of [0.5, 1.3]) box(g, rust, R * x, y, R * z, 2.4 * w, 0.08, 0.08, 0, a)
+      for (const y of [0.5, 1.3]) box(g, 0x553535, R * x, y, R * z, 2.4 * w, 0.08, 0.08, 0, a)
       if (i % 6 === 0) box(g, 0x9e191d, R * x, 1.08, R * z, w * 1.7, 1.25, 0.12, 0, a)
     }
   }
@@ -203,7 +204,7 @@ export function createView(canvas, overlay) {
     zoom = 0
     center.set(0, 0, 0)
     missiles.clear()
-    ground = sand()
+    ground = stoneFloor()
     buildSite(scene, r.radius, ground)
     command = court(scene, r.radius)
     models = r.balls.map((b) => ({ ...fighter(scene, b), shadow: makeShadow(scene, 0.67) }))
