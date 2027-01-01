@@ -9,7 +9,7 @@ const drops = [140, 950].map((start) => ({
   ],
 }))
 const disks = drops.flatMap((d) => d.disks)
-const forks = [286, 718, 1150]
+const forks = [286, 718]
 const funnels = [570, 1266].map((start, i) => ({
   start,
   landing: start + 88,
@@ -31,7 +31,21 @@ const wheels = [77, 94].map((s, i) => ({
   speed: i ? -1.15 : 1,
   phase: i ? 0.4 : 0,
 }))
+// Each entry is one uninterrupted challenge, regardless of the number of rows.
+const stages = [
+  ['Карусель', 32, 54],
+  ['Бамперы', 252, 270],
+  ['Челноки', 405, 431],
+  ['Турбополосы', 458, 476],
+  ['Пресс', 677, 699],
+  ['Бамперы', 843, 861],
+  ['Карусель', 1024, 1046],
+  ['Пресс', 1110, 1132],
+  ['Челноки', 1190, 1216],
+  ['Турбополосы', 1432, 1450],
+].map(([name, start, end]) => ({ name, start, end }))
 const sections = [
+  ...stages.map(({ start, end }) => [start - 4, end + 4]),
   [65, 106],
   [182, 235],
   ...drops.map(({ start, landing }) => [start - 8, landing]),
@@ -57,24 +71,35 @@ const bigBars = [197, 219].map((s, i) => ({
   gap: [1.1, 4.2],
 }))
 const obstacles = [...bigBars]
-for (let i = 0; i < 27; i++) {
-  const s = 32 + i * 54
-  if (sections.some(([a, b]) => s >= a && s <= b)) continue
-  const side = i % 2 ? 1 : -1
-  obstacles.push({
-    s,
-    x: side * 0.15,
-    r: 0.36,
-    arm: 2.425 + (i % 4) * 0.2,
-    speed: side * (1.25 + (i % 5) * 0.16),
-  })
-  const pins = [-4.95, 0, 4.95],
-    gaps = [-1.9, 1.9]
-  const rows = i % 3 === 0 ? [pins, gaps] : i % 3 === 1 ? [gaps, pins] : [gaps, [0], gaps]
-  rows.forEach((xs, j) => {
-    for (const x of xs) obstacles.push({ s: s + 15 + j * 6, x, r: 0.76 })
-  })
+const pads = []
+for (const { name, start, end } of stages) {
+  const mid = (start + end) / 2
+  if (name === 'Карусель') {
+    obstacles.push({ s: start, x: 0, r: 0.36, arm: 2.85, speed: start === 32 ? 1.4 : -1.7 })
+    for (const x of [-2, 2]) obstacles.push({ s: end - 6, x, r: 0.76 })
+    obstacles.push({ s: end, x: 0, r: 0.76 })
+  } else if (name === 'Челноки') {
+    for (const [i, s] of [start, mid, end].entries())
+      obstacles.push({ s, x: 0, r: 1.05, travel: 3.9, rate: 1.9, phase: i * 2.1 })
+  } else if (name === 'Пресс') {
+    for (const [i, s] of [start, end].entries())
+      for (const side of [-1, 1])
+        obstacles.push({ s, x: side * 3.6, r: 1.65, travel: side * 1.85, rate: 2.4, phase: i * Math.PI })
+  } else if (name === 'Бамперы') {
+    for (const [i, s] of [start, mid, end].entries())
+      for (const x of i === 1 ? [0] : [-2.7, 2.7])
+        obstacles.push({ s, x, r: 1.12, bumper: true })
+  } else if (name === 'Турбополосы') {
+    for (const [i, s] of [start, mid, end].entries())
+      pads.push({ s, x: [0, -2.6, 2.6][i], width: 3.6, length: 5 })
+  }
 }
+
+// Rendering and collision response use the same lateral motion.
+export function movingX(o, time) {
+  return o.x + o.travel * Math.sin(time * o.rate + o.phase)
+}
+
 for (let i = 0; i < 10; i++) {
   const xs = i % 2 ? [-6.85, -3.4, 0, 3.4, 6.85] : [-5.1, -1.7, 1.7, 5.1]
   for (const x of xs) obstacles.push({ s: 506 + 4 * i, x, r: 0.46, peg: true })
@@ -120,6 +145,8 @@ function path(s) {
   return { y, z }
 }
 const eclipse = {
+  stages,
+  pads,
   wheels,
   bigBars,
   disks,

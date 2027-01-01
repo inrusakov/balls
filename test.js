@@ -1,4 +1,4 @@
-import { maps } from './maps.js'
+import { maps, movingX } from './maps.js'
 import assert from 'node:assert/strict'
 import { chooseTarget, clearRoad, updatePhase } from './phases.js'
 import { simulateFree, enter, slot, thickness } from './free.js'
@@ -181,3 +181,27 @@ while (trap.event && trap.time < caught + 2) {
 }
 assert(Math.abs(trap.time - caught - 1.5) <= step + 1e-8)
 assert(first.s > spot && second.s > first.s)
+
+
+for (const name of new Set(map.stages.map((stage) => stage.name)))
+  assert(map.stages.filter((stage) => stage.name === name).length <= 2)
+for (const group of [map.forks, map.drops, map.funnels, map.wheels, map.bigBars])
+  assert(group.length <= 2)
+
+function probe(x, s) {
+  const trial = createRace(['A'], map, false)
+  const ball = trial.balls[0]
+  Object.assign(ball, { x, s, v: 12, phase: 0 })
+  advance(trial)
+  return ball
+}
+for (const pad of map.pads) {
+  assert(probe(pad.x, pad.s).v >= 24)
+  assert(probe(pad.x > 0 ? -4 : 4, pad.s).v < 14)
+}
+for (const o of map.obstacles.filter((o) => o.travel || o.bumper)) {
+  const x = o.travel ? movingX(o, step) : o.x
+  const b = probe(x, o.s - radius - o.r)
+  assert(b.v < (o.bumper ? -12 : 0))
+  assert(Math.hypot(b.x - x, b.s - o.s) >= radius + o.r - 1e-6)
+}

@@ -1,3 +1,4 @@
+import { movingX } from './maps.js'
 import { updatePhase, puddleWidth, puddleLength } from './phases.js'
 export const step = 1 / 120
 import { enter, simulateFree, radius } from './free.js'
@@ -46,7 +47,7 @@ export function createRace(names, map, shuffle = true) {
 }
 
 // Coordinates follow the slope. u is lateral speed and v is downhill speed.
-function collide(b, x, s, r, u, v, other) {
+function collide(b, x, s, r, u, v, other, rebound = 0.54) {
   const dx = b.x - x,
     ds = b.s - s
   const d = Math.hypot(dx, ds)
@@ -55,7 +56,7 @@ function collide(b, x, s, r, u, v, other) {
     ns = d ? ds / d : 0
   const share = other ? 0.5 : 1
   const push = (radius + r - d) * share
-  const impulse = Math.max(0, (u - b.u) * nx + (v - b.v) * ns) * 1.54 * share
+  const impulse = Math.max(0, (u - b.u) * nx + (v - b.v) * ns) * (1 + rebound) * share
   b.x += push * nx
   b.s += push * ns
   b.u += impulse * nx
@@ -100,9 +101,9 @@ function hitSpinner(b, o, t, map) {
   const speed = o.speed * (x * ns - s * nx) - b.u * lateral - b.v * downhill
   const impulse = (Math.max(0, speed) * 1.54) / norm2
   // At a rail the blade can only push along the road.
-  if (o.gap && Math.abs(b.x + lateral * push) > map.width(b.s) - radius && Math.abs(ns) > 0.1) {
-    b.s += (radius - d) / ns
-    b.v += Math.max(0, speed) / ns
+  if (o.gap && Math.abs(b.x + lateral * push) > map.width(b.s) - radius) {
+    b.s += (radius - d) / (Math.abs(ns) > 0.1 ? ns : (Math.sign(ns) || -1) * 0.1)
+    if (Math.abs(ns) > 0.1) b.v += Math.max(0, speed) / ns
     return
   }
   b.x += lateral * push
@@ -196,13 +197,23 @@ export function advance(race) {
     }
     for (const o of map.obstacles) {
       if (Math.abs(o.s - b.s) > (o.arm || 0) + o.r + radius) continue
-      if (o.arm) hitSpinner(b, o, t, map)
-      else collide(b, o.x, o.s, o.r, 0, 0)
+      if (o.arm) {
+        hitSpinner(b, o, t, map)
+        // Recheck the corner after the rail restricts lateral displacement.
+        if (o.gap) hitSpinner(b, o, t, map)
+      } else if (o.travel) {
+        const u = o.travel * o.rate * Math.cos(t * o.rate + o.phase)
+        collide(b, movingX(o, t), o.s, o.r, u, 0)
+      } else collide(b, o.x, o.s, o.r, 0, 0, null, o.bumper ? 1.12 : 0.54)
     }
     const edge = map.width(b.s) - radius
     if (Math.abs(b.x) > edge) {
       b.x = Math.sign(b.x) * edge
       b.u = -Math.sign(b.x) * Math.abs(b.u) * 0.72
+    }
+    for (const pad of map.pads) {
+      if (Math.abs(b.s - pad.s) < pad.length / 2 && Math.abs(b.x - pad.x) < pad.width / 2)
+        b.v = Math.max(b.v, 24)
     }
     for (const wheel of map.wheels) hitWheel(b, wheel, t, edge)
   }

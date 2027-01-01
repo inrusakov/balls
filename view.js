@@ -1,3 +1,4 @@
+import { movingX } from './maps.js'
 import { animateFace, release } from './face.js'
 import { phases, puddleWidth, puddleLength } from './phases.js'
 import * as T from 'three'
@@ -386,13 +387,41 @@ export function view(canvas, map) {
     )
     tube.position.y = -f.depth - (f.fall - 1.6) / 2
   }
+  const mint = basic(0x54ffbc)
+  for (const pad of map.pads) {
+    const g = group(pad.s, pad.x)
+    g.rotation.x = -Math.atan(0.105)
+    box(g, 0, 0.035, 0, pad.width, 0.05, pad.length, black)
+    for (const side of [-1, 1]) {
+      box(g, side * (pad.width / 2 - 0.06), 0.07, 0, 0.12, 0.04, pad.length, mint)
+      for (const z of [-1.4, 0, 1.4])
+        box(g, side * 0.65, 0.08, z, 1.6, 0.05, 0.35, mint).rotation.y = -side * 0.58
+    }
+  }
   for (const o of map.obstacles) {
     const g = group(o.s, o.x)
     if (o.peg) g.rotation.x = map.tilt(o.s)
     const post = mesh(cylinder, dark, g)
     post.scale.set(o.r, 1.45, o.r)
     post.position.y = 0.72
-    const light = mesh(cylinder, o.arm ? pink : o.peg ? cyan : violet, g)
+    const accent = o.bumper ? gold : o.travel ? (o.x ? pink : mint) : o.arm ? pink : o.peg ? cyan : violet
+    if (o.travel) {
+      g.userData.mover = o
+      if (o.x === 0) {
+        const rail = group(o.s)
+        box(rail, 0, 0.03, 0, 10.8, 0.05, 0.42, black)
+        box(rail, 0, 0.06, 0, 10.8, 0.02, 0.1, mint)
+      }
+    }
+    if (o.travel || o.bumper) {
+      const belt = mesh(cylinder, accent, g)
+      belt.scale.set(o.r + 0.025, 0.16, o.r + 0.025)
+      belt.position.y = 0.35
+      const cap = mesh(cylinder, accent, g)
+      cap.scale.set(o.r * 0.72, 0.08, o.r * 0.72)
+      cap.position.y = 1.48
+    }
+    const light = mesh(cylinder, accent, g)
     light.scale.set(o.r + 0.02, 0.24, o.r + 0.02)
     light.position.y = 1.3
     if (o.gap) {
@@ -680,7 +709,8 @@ export function view(canvas, map) {
       : ''
     const gates = near(map.wheels[0].s - 10, map.wheels[1].s + 1, 17)
     const bars = near(map.bigBars[0].s - 9, map.bigBars[1].s + 5)
-    const name = bars > 0.5 ? 'Планки с прорезями' : gates > 0.5 ? 'Двойные крутилки' : label
+    const stage = map.stages.find(({ start, end }) => near(start, end) > 0.5)
+    const name = stage?.name ?? (bars > 0.5 ? 'Планки с прорезями' : gates > 0.5 ? 'Двойные крутилки' : label)
     if (badge.textContent !== name) badge.textContent = name
     const drop = section?.disks
       ? section
@@ -818,6 +848,8 @@ export function view(canvas, map) {
           (!playing && (g.position.y > -3 || delta > 36)))
       )
         g.visible = false
+      const mover = g.userData.mover
+      if (mover) g.position.x = map.center(mover.s) + movingX(mover, race.time)
       if (g.userData.speed) {
         const rotor = g.userData.blade || g
         rotor.rotation.y = race.time * g.userData.speed + (g.userData.phase || 0)
