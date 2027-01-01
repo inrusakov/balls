@@ -1,9 +1,25 @@
 import { distance } from './gallop.js'
-import { colorFor } from './race.js'
-import scenery from './vista.webp'
+const colors = [
+  '#9943ff',
+  '#00d5ff',
+  '#ff2980',
+  '#ffab15',
+  '#32ef99',
+  '#ff4329',
+  '#426aff',
+  '#d6ff28',
+  '#ff89de',
+  '#eeeaff',
+  '#00a296',
+  '#be7640',
+]
+
+export function colorFor(id) {
+  return colors[id] ?? `hsl(${(id * 137.508) % 360}, 90%, 62%)`
+}
 
 const atlas = new Image()
-atlas.src = scenery
+atlas.src = new URL('./vista.webp', import.meta.url).href
 const names = ['Сосновый бор', 'Пшеничные поля', 'Лазурное озеро', 'Пастбища прерий']
 const progress = (r) => Math.max(...r.balls.map((b) => b.s)) / distance
 export const region = (r) => names[Math.min(3, Math.floor(progress(r) * 4))]

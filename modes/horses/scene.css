@@ -1,0 +1,86 @@
+#finishArt {
+  width: 100%;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+#entries .avatar,
+.avatar {
+  position: static;
+  width: 42px;
+  height: 36px;
+  flex: none;
+}
+#live .avatar,
+#order .avatar {
+  width: 27px;
+  height: 24px;
+}
+.horses.running #live {
+  top: 12px;
+  left: 12px;
+  width: 230px;
+  max-height: calc(100dvh - 24px);
+  z-index: 2;
+}
+.horses #ranking {
+  max-height: calc(100dvh - 210px);
+  overflow: auto;
+}
+.horses #ranking .line {
+  font-size: 12px;
+  padding: 0 5px;
+  gap: 5px;
+}
+.horses.running #meadow {
+  height: 100dvh;
+}
+.horses #countdown {
+  color: white;
+  text-shadow: 0 4px 16px #381750;
+}
+@media (max-width: 780px) {
+  .horses.running #live {
+    top: auto;
+    bottom: 6px;
+    left: 2%;
+    width: 96%;
+    max-height: 26dvh;
+    padding: 9px;
+  }
+  .horses #ranking {
+    max-height: calc(26dvh - 84px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .horses #ranking .line {
+    height: 26px;
+  }
+  .horses #section {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    font-size: 12px;
+  }
+  .horses #stop {
+    margin: 0 auto;
+  }
+  .horses #timer {
+    margin: 0 0 5px;
+  }
+  .horses.running header {
+    padding: 10px 12px;
+  }
+  .horses.running nav {
+    gap: 5px;
+  }
+  .horses.running nav button {
+    width: 32px;
+    height: 32px;
+  }
+}
+.horses.running #shade {
+  background: none;
+}
+.horses #result {
+  width: min(94vw, 440px);
+}

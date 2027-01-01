@@ -4,12 +4,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Выбор режима</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="./base.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./modes/marbles/scene.css" />
+  <link rel="stylesheet" href="./modes/horses/scene.css" />
   <body>
     <canvas id="sky"></canvas><canvas id="planet" width="800" height="440" aria-hidden="true"></canvas>
     <div id="cosmos" aria-hidden="true">
       <div id="head">
-        <img src="./portrait.png" alt="" />
+        <img src="./modes/marbles/portrait.png" alt="" />
         <div class="emotion"></div>
         <canvas id="features" width="512" height="820"></canvas>
         <span id="mouth"></span>
@@ -60,7 +63,7 @@
     </section>
     <div id="countdown"></div>
     <dialog id="result" class="panel">
-      <img id="finishArt" src="./pony.webp" alt="" />
+      <img id="finishArt" src="./modes/horses/pony.webp" alt="" />
       <h2>Порядок финиша</h2>
       <div id="order"></div>
       <button id="repeat" class="primary">Ещё заезд</button><button id="back">К участникам</button>

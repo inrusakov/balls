@@ -1,0 +1,24 @@
+body:not(.running) {
+  background: radial-gradient(ellipse at top, #482583, #09051b 80%);
+}
+main {
+  justify-content: center;
+  padding: 82px 16px 24px;
+}
+#setup {
+  width: min(100%, 440px);
+}
+.banner {
+  width: 100%;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+#error {
+  position: fixed;
+  bottom: 0;
+  background: #321738;
+  padding: 10px;
+}
+body:not(.running) :is(#world, #cosmos, .labels, .shot, #planet) {
+  display: none;
+}

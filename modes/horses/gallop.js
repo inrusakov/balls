@@ -1,3 +1,4 @@
+export const step = 1 / 120
 export const distance = 1000
 const carrotInterval = 20
 export const boostSeconds = 2.5
