@@ -1,4 +1,4 @@
-# Скачки · Магия прерий
+# Скачки · Коныки Стойца
 
 Папка работает самостоятельно. Достаточно Node.js 22.12+ и npm. Отрисовка работает на Canvas 2D без Three.js.
 
@@ -11,7 +11,7 @@
 Если каталог на вашем сайте называется `horses`, вставьте на страницу следующий код.
 
 ```html
-<iframe src="/horses/index.html" title="Скачки · Магия прерий"
+<iframe src="/horses/index.html" title="Скачки · Коныки Стойца"
   style="width:100%;height:90dvh;border:0" allowfullscreen></iframe>
 ```
 

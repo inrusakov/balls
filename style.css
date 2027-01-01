@@ -219,6 +219,8 @@ main {
     url('./modes/arena/emperor.webp') 68% 42% / cover;
 }
 #arena strong {
+  max-width: calc(100% - 24px);
+  text-shadow: 0 2px 6px #16070f;
   font-size: clamp(20px, 2.1vw, 30px);
   line-height: 1.13;
 }

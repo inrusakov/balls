@@ -5,8 +5,8 @@
 | Режим | Исходники и инструкция | Готовая сборка | Запуск |
 | --- | --- | --- | --- |
 | Шарики | [modes/marbles](modes/marbles/) | `dist/marbles/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/marbles/index.html) |
-| Скачки | [modes/horses](modes/horses/) | `dist/horses/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/horses/index.html) |
-| Арена Седоклита | [modes/arena](modes/arena/) | `dist/arena/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/arena/index.html) |
+| Скачки · Коныки Стойца | [modes/horses](modes/horses/) | `dist/horses/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/horses/index.html) |
+| Бой гладиаторов · Арена Седоклитора | [modes/arena](modes/arena/) | `dist/arena/` | [Открыть](https://togliatti-eclipse-balls.splendidthyme128.chatgpt.site/arena/index.html) |
 
 ## Как забрать один режим
 
