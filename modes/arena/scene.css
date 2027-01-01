@@ -1,0 +1,188 @@
+#colosseum {
+  position: fixed;
+  inset: 0;
+  background: #160f14;
+  z-index: 1;
+  pointer-events: none;
+}
+#pit,
+#badges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#imperial {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(310px, 38vw);
+  height: clamp(54px, 10vh, 90px);
+  background:
+    linear-gradient(90deg, #1c090afa, transparent 71%),
+    url(./emperor.webp) 70% 43% / cover;
+  border: 1px solid #ffc178a6;
+  box-shadow: 0 6px 28px #210c0aa8;
+  border-radius: 12px;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-shadow: 0 2px 3px #000;
+}
+#imperial b {
+  color: #ffdc91;
+  font: 600 clamp(14px, 1.8vw, 22px) 'Unbounded Variable';
+}
+#imperial span {
+  font-size: 12px;
+  color: #ffe9cf;
+}
+.arena.running :is(#sky, #cosmos, #world, #planet, .comet, .labels, .shot, #shade) {
+  display: none;
+}
+.arena.running header,
+.arena #countdown,
+.arena #live {
+  z-index: 3;
+}
+.arena.running header {
+  pointer-events: none;
+  padding: 14px;
+}
+.arena.running nav {
+  pointer-events: auto;
+}
+.arena.running #live {
+  left: 10px;
+  top: 10px;
+  max-height: calc(100dvh - 20px);
+  width: 230px;
+  padding: 14px;
+  background: #1d1014e8;
+  border-color: #ffc18d54;
+}
+.arena #ranking {
+  overflow: auto;
+  max-height: calc(100dvh - 165px);
+}
+.arena #section {
+  color: #ffce85;
+}
+.arena #stop {
+  color: #ffe8b1;
+}
+.arena .primary {
+  background: linear-gradient(110deg, #dd6226, #aa2022);
+  box-shadow: 0 6px 20px #ec571f55;
+}
+.arena .helm {
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  height: 26px;
+  background: linear-gradient(95deg, var(--dye) 46%, #ffffff 49%, var(--dye) 55%);
+  clip-path: polygon(
+    2% 28%,
+    20% 12%,
+    50% 0,
+    80% 12%,
+    98% 28%,
+    98% 48%,
+    59% 55%,
+    60% 65%,
+    94% 58%,
+    89% 93%,
+    62% 100%,
+    56% 70%,
+    44% 70%,
+    38% 100%,
+    11% 93%,
+    6% 58%,
+    40% 65%,
+    41% 55%,
+    2% 48%
+  );
+}
+.arena #live .helm,
+.arena #order .helm {
+  width: 17px;
+  height: 19px;
+}
+.arena .weapon {
+  color: #ffcf91;
+  font-style: normal;
+  font-size: 12px;
+}
+.arena #ranking .line {
+  padding: 0 6px;
+  font-size: 13px;
+  gap: 6px;
+}
+.arena #result {
+  width: min(94vw, 440px);
+}
+.arena #result:before {
+  content: '';
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.5;
+  background: url(./emperor.webp) center/cover;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+@media (min-width: 781px) {
+  #colosseum {
+    left: 240px;
+  }
+  .arena.running {
+    background: #1b1014;
+  }
+}
+@media (max-width: 780px) {
+  #colosseum {
+    bottom: 26dvh;
+  }
+  #imperial {
+    left: 10px;
+    top: 8px;
+    transform: none;
+    width: min(60vw, 240px);
+    height: 58px;
+  }
+  .arena.running #live {
+    left: 2%;
+    bottom: 6px;
+    top: auto;
+    width: 96%;
+    height: 25dvh;
+    max-height: 25dvh;
+    padding: 8px 10px;
+  }
+  .arena #ranking {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: calc(25dvh - 78px);
+  }
+  .arena #ranking .line {
+    height: 27px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .arena #timer {
+    margin: 0 0 6px;
+  }
+  .arena #section {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    font-size: 12px;
+  }
+  .arena #stop {
+    margin: 0 auto;
+  }
+  .arena #countdown {
+    top: 35%;
+  }
+}

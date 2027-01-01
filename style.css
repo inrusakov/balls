@@ -210,3 +210,62 @@ main {
 #order {
   max-height: 40dvh;
 }
+#modes {
+  grid-template-rows: auto repeat(3, 1fr);
+}
+#arena:before {
+  background:
+    linear-gradient(90deg, #17080ccf, transparent 66%),
+    url('./modes/arena/emperor.webp') 68% 42% / cover;
+}
+#arena strong {
+  font-size: clamp(20px, 2.1vw, 30px);
+  line-height: 1.13;
+}
+#arena[aria-pressed='true'] {
+  border-color: #ffdaa0;
+  box-shadow:
+    0 0 0 3px #f67d37,
+    0 6px 32px #c9423055;
+}
+#arena[aria-pressed='true'] .pick {
+  background: #b9371e;
+}
+@media (min-width: 781px) {
+  #modes {
+    gap: 12px;
+  }
+  .mode {
+    min-height: 152px;
+    padding-block: 14px;
+  }
+  .mode small {
+    margin-top: 3px;
+  }
+  #setup {
+    align-self: center;
+  }
+}
+@media (max-width: 780px) {
+  #modes {
+    grid-template-rows: auto auto auto;
+  }
+  #arena {
+    grid-column: 1/-1;
+    min-height: 112px;
+    padding: 12px 16px;
+  }
+  #arena:after {
+    background: linear-gradient(90deg, #19091288, transparent);
+  }
+  #arena .pick {
+    left: auto;
+    right: 10px;
+  }
+  #arena strong {
+    font-size: 18px;
+  }
+  main {
+    padding-top: 68px;
+  }
+}

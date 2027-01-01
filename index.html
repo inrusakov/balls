@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./modes/marbles/scene.css" />
   <link rel="stylesheet" href="./modes/horses/scene.css" />
+  <link rel="stylesheet" href="./modes/arena/scene.css" />
   <body>
     <canvas id="sky"></canvas><canvas id="planet" width="800" height="440" aria-hidden="true"></canvas>
     <div id="cosmos" aria-hidden="true">
@@ -20,6 +21,10 @@
     </div>
     <canvas id="world"></canvas>
     <canvas id="meadow" hidden></canvas>
+    <div id="colosseum" hidden>
+      <canvas id="pit"></canvas><canvas id="badges"></canvas>
+      <div id="imperial"><span>Император</span><b>Седоклит</b></div>
+    </div>
     <div id="shade"></div>
     <header>
       <nav>
@@ -48,8 +53,12 @@
           <span class="pick"></span><strong>Скачки</strong> <span>Магия прерий</span
           ><small>≈ 1 мин 12 сек</small>
         </button>
+        <button id="arena" class="mode" aria-pressed="false">
+          <span class="pick"></span><strong>Арена<br />Седоклита</strong> <span>Бой гладиаторов</span
+          ><small>≈ 1 мин 10 сек</small>
+        </button>
       </section>
-      <p id="error" role="alert" hidden>Для шариков нужен WebGL 2. Можно запустить скачки.</p>
+      <p id="error" role="alert" hidden>Для этого режима нужен WebGL 2. Можно запустить скачки.</p>
     </main>
     <section id="live" class="panel" hidden>
       <h2 id="timer"></h2>

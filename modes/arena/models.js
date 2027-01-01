@@ -1,0 +1,270 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { hue } from './combat.js'
+
+export const steel = 0x465063,
+  gold = 0xe6a24a,
+  dark = 0x231e2b,
+  ivory = 0xdce9fa
+const metal = new T.MeshStandardMaterial({
+  vertexColors: true,
+  metalness: 0.28,
+  roughness: 0.52,
+  flatShading: true,
+})
+const cube = new T.BoxGeometry(),
+  orb = new T.SphereGeometry(1, 12, 8)
+const cylinder = new T.CylinderGeometry(1, 1, 1, 12),
+  cone = new T.ConeGeometry(1, 1, 10)
+export function group(parent, x = 0, y = 0, z = 0) {
+  const g = new T.Group()
+  parent.add(g)
+  g.position.set(x, y, z)
+  return g
+}
+// Bake rigid decorations into one colored mesh per joint.
+export function part(parent, geo, color, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
+  const m = new T.Mesh(geo, metal)
+  m.userData.tint = color
+  m.position.set(x, y, z)
+  m.scale.set(w, h, d)
+  m.rotation.set(rx, ry, rz)
+  parent.add(m)
+  return m
+}
+export const box = (g, ...args) => part(g, cube, ...args)
+export const oval = (g, ...args) => part(g, orb, ...args)
+export const tube = (g, ...args) => part(g, cylinder, ...args)
+export const spike = (g, ...args) => part(g, cone, ...args)
+export function bake(g) {
+  const geometries = []
+  for (const m of [...g.children]) {
+    if (!m.isMesh || m.material !== metal || m.userData.tint === undefined) continue
+    m.updateMatrix()
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
+    geo.applyMatrix4(m.matrix)
+    const colors = new Float32Array(geo.attributes.position.count * 3)
+    const tint = new T.Color(m.userData.tint)
+    for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i)
+    geo.setAttribute('color', new T.BufferAttribute(colors, 3))
+    geometries.push(geo)
+    g.remove(m)
+  }
+  if (geometries.length) {
+    const merged = mergeGeometries(geometries)
+    g.add(new T.Mesh(merged, metal))
+    for (const geo of geometries) geo.dispose()
+  }
+  return g
+}
+export function armament(parent, type) {
+  const g = group(parent)
+  const staff = type === 'throw' || type === 'jab'
+  const blade = type === 'thrust' || type === 'slash'
+  const length = staff ? 1.39 : blade ? 0.8 : 0.89
+  tube(g, 0x6a3724, 0, staff ? 0.34 : 0.27, 0, 0.043, staff ? 1.94 : 0.97, 0.043)
+  for (const y of [-0.16, 0.17, length - 0.13]) tube(g, gold, 0, y, 0, 0.059, 0.067, 0.059)
+  if (staff) {
+    for (const k of type === 'jab' ? [-1, 0, 1] : [0]) {
+      const y = length - Math.abs(k) * 0.09
+      tube(g, gold, k * 0.15, y - 0.09, 0, 0.024, 0.23, 0.024)
+      spike(g, ivory, k * 0.15, y + 0.1, 0, k ? 0.055 : 0.084, 0.31, 0.06)
+    }
+    if (type === 'jab') box(g, gold, 0, 1.14, 0, 0.36, 0.065, 0.07)
+  } else if (blade) {
+    box(g, gold, 0, 0.17, 0, 0.39, 0.066, 0.094)
+    box(g, ivory, 0, 0.52, 0, 0.14, 0.67, 0.06)
+    box(g, steel, 0, 0.52, 0.034, 0.035, 0.65, 0.012)
+    if (type === 'slash') {
+      box(g, ivory, 0.046, 0.95, 0, 0.137, 0.3, 0.06, 0, 0, -0.32)
+      spike(g, ivory, 0.124, 1.134, 0, 0.07, 0.2, 0.043, 0, 0, -0.46)
+    } else spike(g, ivory, 0, 0.946, 0, 0.089, 0.2, 0.043)
+  } else if (type === 'smash') {
+    box(g, steel, 0, 0.77, 0, 0.33, 0.31, 0.55)
+    for (const k of [-1, 1]) box(g, gold, 0, 0.77, k * 0.24, 0.36, 0.34, 0.075)
+    spike(g, ivory, 0, 0.99, 0, 0.1, 0.19, 0.1)
+  } else if (type === 'chop') {
+    for (const k of [-1, 1]) {
+      box(g, steel, 0, 0.77, 0.15 * k, 0.15, 0.25, 0.3)
+      box(g, ivory, 0, 0.77, 0.31 * k, 0.103, 0.42, 0.1)
+      for (const j of [-1, 1])
+        spike(g, ivory, 0, 0.77 + 0.24 * j, 0.31 * k, 0.08, 0.14, 0.07, j < 0 ? Math.PI : 0)
+    }
+  } else {
+    oval(g, steel, 0, 0.79, 0, 0.194, 0.2, 0.194)
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4
+      spike(g, gold, Math.sin(a) * 0.21, 0.79 + Math.cos(a) * 0.21, 0, 0.059, 0.164, 0.059, 0, 0, -a)
+    }
+  }
+  return bake(g)
+}
+const lerp = (a, b, t) => a + (b - a) * t
+const clamp = (t) => Math.max(0, Math.min(1, t))
+const smooth = (t) => t * t * (3 - 2 * t)
+export function fighter(scene, b) {
+  const root = group(scene),
+    id = b.id
+  const dye = new T.Color().setHSL(hue(id) / 360, 0.84, 0.49)
+  const skin = [0xbe7850, 0xf1ad78, 0x8a4832, 0xd18c60][id % 4]
+  const armor = [0x495b78, 0x7d4230, 0x282938, 0x476259, 0x652639, 0x674691][id % 6]
+  const size = 0.96 + 0.025 * (id % 5)
+  root.scale.set(size, 0.98 + (id % 3) * 0.035, size)
+  const hips = group(root, 0, 0.91),
+    body = group(hips),
+    head = group(body, 0, 0.91)
+  oval(body, armor, 0, 0.4, 0, 0.38, 0.45, 0.255)
+  tube(body, dark, 0, 0.13, 0, 0.303, 0.22, 0.23)
+  tube(body, gold, 0, 0.1, 0, 0.316, 0.079, 0.25)
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6
+    box(
+      body,
+      i % 2 ? dye : dark,
+      0.298 * Math.sin(a),
+      -0.064,
+      0.248 * Math.cos(a),
+      0.13,
+      0.273,
+      0.055,
+      0.12 * Math.cos(a),
+      a,
+    )
+  }
+  for (const k of [-1, 1]) {
+    oval(body, armor, k * 0.157, 0.535, 0.121, 0.203, 0.174, 0.159)
+    box(body, gold, k * 0.23, 0.57, 0.239, 0.045, 0.36, 0.042, 0, 0, -k * 0.38)
+  }
+  oval(body, gold, 0, 0.447, 0.27, 0.112, 0.112, 0.04)
+  oval(body, dye, 0, 0.45, 0.31, 0.072, 0.072, 0.02)
+  box(body, dye, 0, 0.417, -0.242, 0.49, 0.79, 0.055, 0.19)
+  tube(body, skin, 0, 0.74, 0, 0.158, 0.22, 0.146)
+  oval(head, armor, 0, 0.054, 0, 0.273, 0.285, 0.272)
+  oval(head, dark, 0, 0.024, 0.106, 0.236, 0.195, 0.19)
+  tube(head, gold, 0, 0.136, 0, 0.281, 0.052, 0.298)
+  for (const k of [-1, 1]) {
+    box(head, ivory, k * 0.097, 0.069, 0.285, 0.115, 0.029, 0.02, 0, k * 0.3, -k * 0.14)
+    box(head, armor, k * 0.187, -0.044, 0.21, 0.091, 0.231, 0.123, 0, k * 0.35, -k * 0.11)
+  }
+  box(head, gold, 0, 0.012, 0.302, 0.044, 0.221, 0.044)
+  for (let i = -2; i <= 2; i++) box(head, gold, 0.04 * i, -0.096, 0.271, 0.019, 0.119, 0.024)
+  if (id % 3 === 0) {
+    for (let i = -4; i <= 4; i++)
+      box(head, dye, 0, 0.407 - 0.013 * i * i, 0.08 * i, 0.119, 0.256, 0.1, 0.25 * i)
+  } else if (id % 3 === 1) {
+    for (const k of [-1, 1]) spike(head, gold, k * 0.279, 0.244, 0, 0.119, 0.48, 0.11, 0, 0, -k * 0.68)
+    spike(head, dye, 0, 0.377, 0, 0.11, 0.24, 0.105)
+  } else {
+    for (let i = -4; i <= 4; i++)
+      box(head, dye, 0.102 * i, 0.375 - 0.009 * i * i, 0, 0.108, 0.223, 0.126, 0, 0, -i * 0.18)
+  }
+  bake(head)
+  bake(body)
+  const limbs = []
+  for (const k of [-1, 1]) {
+    const thigh = group(hips, k * 0.18, -0.045, 0),
+      shin = group(thigh, 0, -0.401)
+    oval(thigh, skin, 0, -0.19, 0, 0.144, 0.265, 0.133)
+    tube(thigh, dark, 0, -0.108, 0, 0.153, 0.189, 0.154)
+    oval(shin, gold, 0, 0, 0.063, 0.133, 0.119, 0.103)
+    tube(shin, armor, 0, -0.17, 0, 0.112, 0.32, 0.115)
+    tube(shin, gold, 0, -0.28, 0, 0.124, 0.048, 0.125)
+    box(shin, dark, 0, -0.376, 0.056, 0.241, 0.15, 0.357)
+    const shoulder = group(body, k * 0.395, 0.588),
+      arm = group(shoulder),
+      elbow = group(arm, 0, -0.32),
+      hand = group(elbow, 0, -0.338)
+    oval(arm, skin, 0, -0.143, 0, 0.139, 0.238, 0.129)
+    oval(arm, dye, 0, 0.027, 0, 0.207, 0.158, 0.228)
+    tube(arm, gold, 0, -0.01, 0, 0.205, 0.048, 0.223)
+    if (id % 2) spike(arm, ivory, 0, 0.202, 0, 0.067, 0.17, 0.071)
+    tube(elbow, armor, 0, -0.144, 0, 0.111, 0.299, 0.11)
+    tube(elbow, gold, 0, -0.23, 0, 0.122, 0.066, 0.119)
+    oval(elbow, skin, 0, -0.335, 0, 0.099, 0.108, 0.106)
+    for (const g of [thigh, shin, arm, elbow]) bake(g)
+    limbs.push({ thigh, shin, shoulder, arm, elbow, hand })
+  }
+  const [right, left] = limbs,
+    shield = group(left.hand)
+  if (id % 2) box(shield, dye, 0, 0, 0, 0.54, 0.79, 0.11)
+  else oval(shield, dye, 0, 0, 0, 0.39, 0.401, 0.077)
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5
+    oval(shield, gold, 0.25 * Math.sin(a), 0.34 * Math.cos(a), 0.069, 0.026, 0.026, 0.023)
+  }
+  box(shield, gold, 0, 0, 0.071, 0.061, 0.745, 0.03)
+  oval(shield, gold, 0, 0, 0.083, 0.14, 0.14, 0.092)
+  bake(shield)
+  const blade = armament(right.hand, b.weapon.type),
+    spear = armament(right.hand, 'throw')
+  const spare = armament(body, 'throw')
+  spare.position.set(-0.04, 0.22, -0.31)
+  spare.rotation.z = -0.49
+  const pieces = [body, head, shield, blade, ...limbs.flatMap((l) => [l.thigh, l.shin, l.arm, l.elbow])]
+  function pose(t, victory) {
+    root.position.set(b.x, 0, b.z)
+    root.rotation.y = b.yaw
+    const walk = clamp(Math.hypot(b.vx, b.vz) * 0.4),
+      stride = Math.sin(b.stride) * walk
+    const recoil = clamp(1 - (t - b.hurt) / 0.34)
+    const a = b.action,
+      type = a?.type
+    const u = a ? (t - a.start) / a.wind : 0
+    const load = smooth(clamp(u / 0.68)),
+      strike = smooth(clamp((u - 0.68) / 0.34)),
+      recover = 1 - smooth(clamp((u - 1.09) / 0.8))
+    const arc = (v, w) => (v * load + (w - v) * strike) * recover
+    const lunge = arc(-0.06, 0.23)
+    hips.position.set(
+      0,
+      0.902 - 0.076 * Math.abs(stride) - 0.084 * load * recover + 0.016 * Math.sin(t * 3 + b.phase),
+      lunge,
+    )
+    body.rotation.x = 0.072 + arc(-0.18, 0.32) - recoil * 0.35
+    body.rotation.y = arc(0.56, -0.63)
+    head.rotation.y = -body.rotation.y * 0.65 + 0.12 * Math.sin(t * 2 + b.phase)
+    head.rotation.x = -body.rotation.x * 0.54
+    for (const [i, l] of limbs.entries()) {
+      const k = i ? 1 : -1
+      l.thigh.rotation.x = -0.27 + k * (0.24 + stride * 0.58 + lunge * 0.83)
+      l.shin.rotation.x = 0.42 + Math.max(0, stride * k) * 0.63 + 0.26 * load * recover
+    }
+    left.arm.rotation.x = -0.79 - 0.38 * recoil + 0.23 * strike * recover
+    left.elbow.rotation.x = -1.24
+    left.hand.rotation.x = -left.arm.rotation.x - left.elbow.rotation.x
+    left.shoulder.rotation.y = 0.22
+    let pitch = -0.66,
+      bend = -1.19,
+      yaw = -0.19,
+      tip = 0.23
+    if (type === 'jab' || type === 'thrust') {
+      pitch += arc(0.98, -0.9)
+      bend += arc(-0.66, 1.08)
+      tip += arc(0.84, 1.05)
+      yaw += arc(-0.4, 0.38)
+    } else if (type === 'slash' || type === 'swing') {
+      pitch += arc(-0.37, -0.58)
+      bend += arc(0.24, 0.87)
+      yaw += arc(-1.3, 1.09)
+      tip += arc(0.21, 1.1)
+    } else if (type === 'throw' || type === 'chop' || type === 'smash') {
+      pitch += arc(-2.31, -0.94)
+      bend += arc(0.34, 1.11)
+      tip += type === 'throw' ? arc(0.91, 1.18) : arc(-1.28, 1.39)
+      yaw += arc(-0.23, 0.42)
+    }
+    if (victory) {
+      pitch = -2.9
+      bend = -0.18
+      tip = -0.16
+    }
+    right.shoulder.rotation.y = yaw
+    right.arm.rotation.x = pitch
+    right.elbow.rotation.x = bend
+    right.hand.rotation.x = tip - pitch - bend - body.rotation.x
+    spear.visible = b.spears > 0 && !a?.hit
+    spare.visible = b.spears === 2
+    blade.visible = !b.spears && type !== 'throw'
+  }
+  return { root, pose, pieces, spear }
+}

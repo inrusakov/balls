@@ -12,6 +12,9 @@ export function mount(modes) {
     }
     $('error').hidden = true
     $('startText').textContent = mode.startLabel
+    $('stop').textContent = mode.stopLabel ?? 'Завершить заезд'
+    $('repeat').textContent = mode.againLabel ?? 'Ещё заезд'
+    $('result').querySelector('h2').textContent = mode.resultLabel ?? 'Порядок финиша'
     setup(names())
   }
   for (const item of modes) {
@@ -101,7 +104,14 @@ export function mount(modes) {
       remove.setAttribute('aria-label', 'Удалить участника ' + (id + 1))
       remove.hidden = list.length <= 2
       remove.onclick = () => setup(names().filter((_, i) => i !== id))
-      row.append(input, remove)
+      row.append(input)
+      if (mode.detail) {
+        const detail = document.createElement('i')
+        detail.className = 'weapon'
+        detail.textContent = mode.detail(id)
+        row.append(detail)
+      }
+      row.append(remove)
       $('entries').append(row)
       if (id === focus) input.focus()
     })
@@ -192,7 +202,13 @@ export function mount(modes) {
       places = race.finish.length
       if (mode.region) $('section').textContent = mode.region(race)
       $('timer').textContent = clock(race.time)
-      ranking('ranking', [...race.finish, ...race.balls.filter((b) => !b.time).sort((a, b) => b.s - a.s)])
+      ranking(
+        'ranking',
+        mode.standings?.(race) ?? [
+          ...race.finish,
+          ...race.balls.filter((b) => !b.time).sort((a, b) => b.s - a.s),
+        ],
+      )
     }
     render()
     if (places === race.balls.length) {

@@ -8,12 +8,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --base=./ && npm run build:marbles && npm run build:horses",
-    "test": "node sync-ui.js --check && npm run test:marbles && npm run test:horses",
+    "build": "vite build --base=./ && npm run build:marbles && npm run build:horses && npm run build:arena",
+    "test": "node sync-ui.js --check && npm run test:marbles && npm run test:horses && npm run test:arena",
     "test:marbles": "node modes/marbles/test.js",
     "build:marbles": "vite build modes/marbles --base=./ --outDir ../../dist/marbles --emptyOutDir",
     "test:horses": "node modes/horses/test.js",
     "build:horses": "vite build modes/horses --base=./ --outDir ../../dist/horses --emptyOutDir",
-    "sync:ui": "node sync-ui.js"
+    "sync:ui": "node sync-ui.js",
+    "test:arena": "node modes/arena/test.js",
+    "build:arena": "vite build modes/arena --base=./ --outDir ../../dist/arena --emptyOutDir"
   }
 }
