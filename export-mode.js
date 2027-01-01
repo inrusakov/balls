@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, existsSync } from 'node:fs'
 import { resolve, basename } from 'node:path'
 import { build } from 'vite'
-import { modeIds } from './profiles.js'
+import { modeIds, onlineModeIds } from './profiles.js'
 
 const id = process.argv[2]
 if (!modeIds.includes(id)) throw Error('Use npm run export:mode -- ' + modeIds.join('|'))
@@ -24,14 +24,15 @@ await build({
     lib: { entry: resolve(source, 'engine.js'), formats: ['es'], fileName: () => 'index.mjs' },
   },
 })
-await build({
-  ...common,
-  build: {
-    outDir: resolve(out, 'engine'),
-    emptyOutDir: false,
-    lib: { entry: resolve(source, 'multiplayer.js'), formats: ['es'], fileName: () => 'multiplayer.mjs' },
-  },
-})
+if (onlineModeIds.includes(id))
+  await build({
+    ...common,
+    build: {
+      outDir: resolve(out, 'engine'),
+      emptyOutDir: false,
+      lib: { entry: resolve(source, 'multiplayer.js'), formats: ['es'], fileName: () => 'multiplayer.mjs' },
+    },
+  })
 if (id === 'marbles' || id === 'arena')
   cpSync('node_modules/three/LICENSE', resolve(out, 'web/THREE-LICENSE.txt'))
 if (id === 'marbles') cpSync('node_modules/three/LICENSE', resolve(out, 'engine/THREE-LICENSE.txt'))

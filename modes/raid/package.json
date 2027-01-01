@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/unbounded": "^6.0.2",
+    "vite": "^8.4.6"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "test": "node test.js"
+  }
+}

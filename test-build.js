@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { modeIds } from './profiles.js'
+import { modeIds, onlineModeIds } from './profiles.js'
 import { multiplayer } from './dist/client/game.config.js'
 import worker from './dist/server/index.js'
 
@@ -18,7 +18,7 @@ for (const id of modeIds) {
     .filter((f) => f.endsWith('.js'))
     .map((f) => readFileSync(folder + f, 'utf8'))
     .join('')
-  assert(code.includes('multiplayer'), id + ' missing multiplayer adapter')
+  assert.equal(code.includes('multiplayer'), onlineModeIds.includes(id), id + ' wrong network profile')
 }
 assert(readdirSync('dist/client/assets').some((f) => /^online-.*\.js$/.test(f)))
 const req = new Request('https://game.test/api/room', {

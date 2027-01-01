@@ -193,3 +193,26 @@ main {
 #evolution[aria-pressed='true'] .pick {
   background: #007d87;
 }
+#modes:has(#raid:not([hidden])) {
+  grid-template-rows: auto repeat(5, 1fr);
+}
+#raid {
+  background: #281520;
+}
+#raid:before {
+  background:
+    url('./modes/raid/queen.webp') 61% 4% / auto 184% no-repeat,
+    url('./modes/raid/valley.webp') center/cover;
+}
+#raid:after {
+  background: linear-gradient(90deg, #281520 20%, #281520a6 38%, transparent 61%);
+}
+#raid[aria-pressed='true'] {
+  border-color: #ffe2a5;
+  box-shadow:
+    0 0 0 3px #f29a41,
+    0 6px 32px #c9423055;
+}
+#raid[aria-pressed='true'] .pick {
+  background: #a42c2d;
+}

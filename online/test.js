@@ -21,6 +21,7 @@ async function call(op, player = {}, args = {}, status = 200) {
   return data
 }
 const host = await call('create', {}, { name: 'А' })
+await call('mode', host, { mode: 'raid' }, 400)
 await call('lock', host, { pin: '0012' })
 assert.equal((await call('list')).rooms[0].locked, true)
 await call('join', { id: host.id }, { name: 'Б', pin: '1234' }, 403)

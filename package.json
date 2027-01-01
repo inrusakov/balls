@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node build.js",
-    "test": "node sync-ui.js --check && npm run test:marbles && npm run test:horses && npm run test:arena && npm run test:evolution && npm run test:modules && npm run test:online",
+    "test": "node sync-ui.js --check && npm run test:marbles && npm run test:horses && npm run test:arena && npm run test:evolution && npm run test:raid && npm run test:modules && npm run test:online",
     "test:marbles": "node modes/marbles/test.js",
     "build:marbles": "vite build modes/marbles --base=./ --outDir ../../dist/client/marbles --emptyOutDir",
     "test:horses": "node modes/horses/test.js",
@@ -28,7 +28,9 @@
     "test:modules": "node test-modules.js",
     "export:mode": "node export-mode.js",
     "config": "node configure.js",
-    "test:build": "node test-build.js"
+    "test:build": "node test-build.js",
+    "test:raid": "node modes/raid/test.js",
+    "build:raid": "vite build modes/raid --base=./ --outDir ../../dist/client/raid --emptyOutDir"
   },
   "devDependencies": {
     "drizzle-kit": "0.31.10",

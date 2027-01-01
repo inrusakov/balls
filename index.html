@@ -11,7 +11,20 @@
   <link rel="stylesheet" href="./modes/arena/scene.css" />
   <link rel="stylesheet" href="./modes/evolution/scene.css" />
   <link rel="stylesheet" href="./hud.css" />
+  <link rel="stylesheet" href="./modes/raid/scene.css" />
   <body>
+    <section id="siege" hidden>
+      <canvas id="field" aria-label="Штурм замка"></canvas>
+      <div id="raidStatus">
+        <div>
+          <span id="objective">Стена</span> · <span id="integrity"></span
+          ><progress id="fortHealth" max="1" value="1"></progress>
+        </div>
+        <span id="raidClock"></span>
+        <div><strong id="general"></strong>В строю · <span id="company"></span></div>
+      </div>
+      <div id="signal" aria-live="polite"></div>
+    </section>
     <canvas id="pond" hidden></canvas>
     <canvas id="sky"></canvas><canvas id="planet" width="800" height="440" aria-hidden="true"></canvas>
     <div id="cosmos" aria-hidden="true">
@@ -59,6 +72,10 @@
         <button id="evolution" class="mode" aria-pressed="false">
           <span class="pick"></span><strong>Эволюция</strong><span>Питательная маслушка</span
           ><small>≈ 01:00–01:30</small>
+        </button>
+        <button id="raid" class="mode" aria-pressed="false">
+          <span class="pick"></span><strong>Набег</strong><span>Осада гунеров</span>
+          <small>≈ 00:15 на штурм</small>
         </button>
       </section>
       <p id="error" role="alert" hidden>Для этого режима нужен WebGL 2. Можно запустить скачки.</p>
