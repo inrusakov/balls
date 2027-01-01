@@ -24,67 +24,77 @@ main {
 }
 #modes {
   display: grid;
-  grid-template-rows: auto 1fr 1fr;
-  gap: 16px;
-  align-self: stretch;
+  grid-template-rows: auto repeat(3, 1fr);
+  gap: 12px;
+  container-type: inline-size;
 }
 #modes h2 {
   margin: 0;
 }
+#marbles {
+  --art: url('./modes/marbles/orbs.webp');
+  --position: 72% center;
+}
+#horses {
+  --art: url('./modes/horses/pony.webp');
+  --position: 50% 28%;
+}
+#arena {
+  --art: url('./modes/arena/emperor.webp');
+  --position: 70% 40%;
+}
 .mode {
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 6px;
-  border: 2px solid #ffffff4a;
-  border-radius: 24px;
-  padding: 24px 6%;
   isolation: isolate;
   overflow: hidden;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
   text-align: left;
-  background: #251744;
+  border: 2px solid #ffffff4a;
+  border-radius: 22px;
+  padding: 12px 5%;
+  background: #130d29;
   box-shadow: 0 12px 30px #03031f44;
-  min-height: 178px;
+  min-height: clamp(128px, 25cqw, 168px);
+  text-shadow: 0 2px 6px #100920;
 }
 .mode:before {
   content: '';
   position: absolute;
+  inset: 0 0 0 30%;
+  z-index: -1;
+  background: var(--art) var(--position) / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 28%);
+}
+.mode:after {
+  content: '';
+  position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(90deg, #14092af7, #14092aa1 35%, transparent 68%),
-    url('./modes/marbles/orbs.webp') center / cover;
-}
-#horses {
-  justify-content: flex-end;
-  gap: 2px;
-  padding-bottom: 16px;
-}
-#horses:before {
-  background:
-    linear-gradient(0deg, #100d23ef, transparent 56%),
-    url('./modes/horses/pony.webp') center / cover;
-}
-#horses small {
-  position: absolute;
-  bottom: 18px;
-  right: 16px;
+  background: linear-gradient(90deg, #130d29 24%, #130d2999 40%, transparent 56%);
 }
 .mode strong {
-  font: 650 clamp(22px, 2.7vw, 36px) 'Unbounded Variable';
+  font:
+    650 clamp(17px, 5.1cqw, 34px)/1.15 'Unbounded Variable',
+    sans-serif;
   letter-spacing: -0.04em;
 }
-.mode span {
-  font-size: 15px;
-  text-shadow: 0 1px 5px #000;
+#arena strong {
+  font-size: clamp(14px, 4.35cqw, 28px);
+}
+.mode span:not(.pick) {
+  font-size: clamp(12px, 3.55cqw, 16px);
+  font-weight: 700;
 }
 .mode small {
-  margin-top: 10px;
-  background: #0b0b21a8;
-  color: white;
-  font-size: 14px;
+  margin-top: 4px;
+  background: #ffffff19;
+  color: #f0eafa;
+  font-size: clamp(11px, 3cqw, 14px);
   letter-spacing: 0;
+  padding: 4px 9px;
 }
 .mode[aria-pressed='true'] {
   border-color: #d6b7ff;
@@ -125,105 +135,6 @@ main {
 .running {
   overflow: hidden;
 }
-@media (max-width: 780px) {
-  body:not(.running) header {
-    padding: 14px 16px;
-  }
-  main {
-    padding: 80px 15px 20px;
-    grid-template-columns: 1fr;
-    gap: 18px;
-    max-width: 560px;
-    align-content: start;
-  }
-  #modes {
-    grid-row: 1;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
-    gap: 10px;
-  }
-  #modes h2 {
-    grid-column: 1/-1;
-  }
-  .mode {
-    min-height: 138px;
-    padding: 10px;
-    justify-content: flex-end;
-    gap: 2px;
-    border-radius: 16px;
-  }
-  .mode:before {
-    background-position: 78% center;
-  }
-  .mode:after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(transparent 25%, #0e0926e8 90%);
-    z-index: -1;
-  }
-  .mode strong {
-    font-size: clamp(15px, 4.3vw, 20px);
-  }
-  .mode span:not(.pick) {
-    font-size: 12px;
-    line-height: 1.15;
-  }
-  #horses:before {
-    background:
-      url('./modes/horses/pony.webp') center top / 100% auto no-repeat,
-      #17132c;
-  }
-  #horses {
-    padding-bottom: 10px;
-  }
-  #horses small {
-    position: static;
-  }
-  .mode {
-    min-height: 156px;
-  }
-  .mode:after {
-    background: linear-gradient(transparent 28%, #0e0926fa 65%);
-  }
-  #horses .pick {
-    left: 4px;
-    top: 3px;
-  }
-  .mode small {
-    font-size: 12px;
-    background: none;
-    margin: 0;
-    padding: 0;
-  }
-  .pick {
-    right: auto;
-    left: 8px;
-    top: 8px;
-    transform: scale(0.85);
-  }
-  #entries {
-    max-height: 210px;
-  }
-}
-
-#order {
-  max-height: 40dvh;
-}
-#modes {
-  grid-template-rows: auto repeat(3, 1fr);
-}
-#arena:before {
-  background:
-    linear-gradient(90deg, #17080ccf, transparent 66%),
-    url('./modes/arena/emperor.webp') 68% 42% / cover;
-}
-#arena strong {
-  max-width: calc(100% - 24px);
-  text-shadow: 0 2px 6px #16070f;
-  font-size: clamp(20px, 2.1vw, 30px);
-  line-height: 1.13;
-}
 #arena[aria-pressed='true'] {
   border-color: #ffdaa0;
   box-shadow:
@@ -233,41 +144,37 @@ main {
 #arena[aria-pressed='true'] .pick {
   background: #b9371e;
 }
-@media (min-width: 781px) {
-  #modes {
-    gap: 12px;
-  }
-  .mode {
-    min-height: 152px;
-    padding-block: 14px;
-  }
-  .mode small {
-    margin-top: 3px;
-  }
-  #setup {
-    align-self: center;
-  }
-}
+
 @media (max-width: 780px) {
-  #modes {
-    grid-template-rows: auto auto auto;
-  }
-  #arena {
-    grid-column: 1/-1;
-    min-height: 112px;
-    padding: 12px 16px;
-  }
-  #arena:after {
-    background: linear-gradient(90deg, #19091288, transparent);
-  }
-  #arena .pick {
-    left: auto;
-    right: 10px;
-  }
-  #arena strong {
-    font-size: 18px;
+  body:not(.running) header {
+    padding: 14px 16px;
   }
   main {
-    padding-top: 68px;
+    padding: 68px 15px 20px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    max-width: 560px;
+    align-content: start;
+  }
+  #modes {
+    grid-row: 1;
+    gap: 10px;
+  }
+  .mode {
+    min-height: clamp(100px, 29cqw, 128px);
+    padding: 9px 4%;
+    border-radius: 16px;
+    gap: 3px;
+  }
+  .mode small {
+    margin-top: 2px;
+  }
+  .pick {
+    top: 6px;
+    right: 6px;
+    transform: scale(0.8);
+  }
+  #entries {
+    max-height: 210px;
   }
 }

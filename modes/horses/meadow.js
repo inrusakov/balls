@@ -20,6 +20,15 @@ export function colorFor(id) {
 
 const atlas = new Image()
 atlas.src = new URL('./vista.webp', import.meta.url).href
+const friends = new Image()
+friends.src = new URL('./friends.webp', import.meta.url).href
+// Source rectangles in the original 1254px illustration, one pair per landscape.
+const scenes = [
+  [0, 0, 610, 570],
+  [618, 96, 636, 451],
+  [10, 595, 602, 659],
+  [665, 585, 581, 669],
+]
 const names = ['Сосновый бор', 'Пшеничные поля', 'Лазурное озеро', 'Пастбища прерий']
 const progress = (r) => Math.max(...r.balls.map((b) => b.s)) / distance
 export const region = (r) => names[Math.min(3, Math.floor(progress(r) * 4))]
@@ -154,6 +163,39 @@ function pill(c, x, y, w, h, color) {
   c.roundRect(x, y, w, h, h / 2)
   c.fill()
 }
+function vignette(c, left, w, h, p) {
+  if (!friends.naturalWidth) return
+  const i = Math.min(3, Math.floor(p * 4))
+  const u = Math.min(1, p * 4 - i)
+  const [sx, sy, sw, sh] = scenes[i]
+  const k = friends.naturalWidth / 1254
+  const area = w - left
+  const height = Math.min(Math.max(0, h - 70), h * 0.74, (area * 0.48 * sh) / sw)
+  if (!height) return
+  const width = (height * sw) / sh
+  const drift = i === 0 ? u : 1 - u
+  const x = left + (area - width) * (0.18 + 0.64 * drift)
+  const bottom = h - 21
+  c.save()
+  c.globalAlpha = Math.min(1, u * 9, i === 3 ? 1 : (1 - u) * 7)
+  if (i === 2) {
+    // A grassy lakeshore behind the rails.
+    const bank = c.createLinearGradient(0, bottom - 12, 0, h)
+    bank.addColorStop(0, '#c7e961')
+    bank.addColorStop(1, '#478d30')
+    c.fillStyle = bank
+    c.fillRect(0, bottom - 6, w, 27)
+    for (let j = 0; j < w + 20; j += 13) {
+      const offset = 4 * Math.sin(j * 0.057)
+      ellipse(c, j, bottom - 5, 16, 6 + offset, bank, null)
+      ellipse(c, j + 2, bottom, 1.3, 4 + offset * 0.6, '#709a32', null, 0.57)
+      if (j % 5 === 0) ellipse(c, j, bottom - 7, 2, 2, '#fff2a1', null)
+    }
+  }
+  ellipse(c, x + width / 2, bottom - 1, width * 0.46, height * 0.045, '#39291559', null)
+  c.drawImage(friends, sx * k, sy * k, sw * k, sh * k, x, bottom - height, width, height)
+  c.restore()
+}
 function landscape(c, w, h, p) {
   c.fillStyle = '#73cde1'
   c.fillRect(0, 0, w, h)
@@ -207,7 +249,7 @@ export function meadow(canvas, race) {
   const { balls, time, shots } = race
   const mobile = w <= 780
   const bottom = mobile ? h * 0.725 : h - 22
-  const top = bottom * (balls.length > 7 ? 0.235 : 0.33)
+  const top = Math.min(bottom * 0.43, Math.max(142, bottom * (balls.length > 7 ? 0.235 : 0.33)))
   const lane = (bottom - top) / balls.length
   const p = progress(race),
     lead = p * distance
@@ -220,6 +262,7 @@ export function meadow(canvas, race) {
   const point = (b) => [head + (b.s - lead) * zoom, top + (b.id + 0.5) * lane + scale * 46]
   const scroll = lead * 8
   landscape(c, w, top, p)
+  vignette(c, left, w, top, p)
   const rect = (x, y, a, b, color) => {
     c.fillStyle = color
     c.fillRect(x, y, a, b)
