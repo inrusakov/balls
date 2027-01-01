@@ -102,8 +102,8 @@ function hitSpinner(b, o, t, map) {
   const impulse = (Math.max(0, speed) * 1.54) / norm2
   // At a rail the blade can only push along the road.
   if (o.gap && Math.abs(b.x + lateral * push) > map.width(b.s) - radius) {
-    b.s += (radius - d) / (Math.abs(ns) > 0.1 ? ns : (Math.sign(ns) || -1) * 0.1)
-    if (Math.abs(ns) > 0.1) b.v += Math.max(0, speed) / ns
+    b.s += (radius - d) / (Math.abs(downhill) > 0.1 ? downhill : (Math.sign(downhill) || -1) * 0.1)
+    if (Math.abs(downhill) > 0.1) b.v += Math.max(0, speed) / downhill
     return
   }
   b.x += lateral * push
@@ -202,7 +202,9 @@ export function advance(race) {
       if (o.arm) {
         hitSpinner(b, o, t, map)
         // Recheck the corner after the rail restricts lateral displacement.
-        if (o.gap) hitSpinner(b, o, t, map)
+        if (o.gap) {
+          for (let pass = 0; pass < 5; pass++) hitSpinner(b, o, t, map)
+        }
       } else if (o.travel) {
         const u = o.travel * o.rate * Math.cos(t * o.rate + o.phase)
         collide(b, movingX(o, t), o.s, o.r, u, 0)

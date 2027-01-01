@@ -24,8 +24,7 @@ canvas,
   pointer-events: none;
 }
 #shade {
-  background:
-    linear-gradient(90deg, #05040df5, transparent 52%), linear-gradient(transparent 65%, #060410ed);
+  background: linear-gradient(90deg, #05040df5, transparent 52%), linear-gradient(transparent 65%, #060410ed);
 }
 header,
 main,
@@ -753,4 +752,287 @@ body.running #shade {
 }
 .labels .caught::before {
   content: 'Ⅱ ';
+}
+body:not(.running) :is(#world, #cosmos, .labels, .shot, #planet),
+.horses :is(#world, #cosmos, .labels, .shot, #planet),
+.running header h1,
+body:not(.horses) #finishArt {
+  display: none;
+}
+body:not(.running) #shade {
+  background: linear-gradient(180deg, #0d092344, #09061e77 46%, #090716dd);
+}
+header h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto 0 0;
+  font-size: clamp(17px, 2vw, 26px);
+  font-weight: 650;
+}
+body:not(.running) header {
+  width: min(100%, 1230px);
+  margin: auto;
+}
+main {
+  width: min(100%, 1230px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(310px, 0.8fr) minmax(338px, 1.2fr);
+  gap: clamp(22px, 4vw, 70px);
+  align-content: center;
+}
+#setup {
+  width: 100%;
+  background: #100d23de;
+}
+#modes {
+  display: grid;
+  grid-template-rows: auto 1fr 1fr;
+  gap: 16px;
+  align-self: stretch;
+}
+#modes h2 {
+  margin: 0;
+}
+.mode {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 6px;
+  border: 2px solid #ffffff4a;
+  border-radius: 24px;
+  padding: 24px 6%;
+  isolation: isolate;
+  overflow: hidden;
+  text-align: left;
+  background: #251744;
+  box-shadow: 0 12px 30px #03031f44;
+  min-height: 178px;
+}
+.mode:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #14092af7, #14092aa1 35%, transparent 68%),
+    url('./orbs.webp') center / cover;
+}
+#horses:before {
+  background:
+    linear-gradient(90deg, #0a222af5, #10263da6 34%, transparent 66%),
+    url('./cover.webp') center / cover;
+}
+.mode strong {
+  font: 650 clamp(22px, 2.7vw, 36px) 'Unbounded Variable';
+  letter-spacing: -0.04em;
+}
+.mode span {
+  font-size: 15px;
+  text-shadow: 0 1px 5px #000;
+}
+.mode small {
+  margin-top: 10px;
+  background: #0b0b21a8;
+  color: white;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.mode[aria-pressed='true'] {
+  border-color: #d6b7ff;
+  box-shadow:
+    0 0 0 3px #9154ff,
+    0 6px 32px #9450ff55;
+}
+.mode:hover {
+  filter: brightness(1.09);
+}
+.pick {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #14082a77;
+}
+[aria-pressed='true'] .pick {
+  background: #9047ff;
+}
+[aria-pressed='true'] .pick:before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  width: 5px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: solid white;
+  border-width: 0 2px 2px 0;
+}
+#finishArt {
+  width: 100%;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+#entries .avatar,
+.avatar {
+  position: static;
+  width: 42px;
+  height: 36px;
+  flex: none;
+}
+#live .avatar,
+#order .avatar {
+  width: 27px;
+  height: 24px;
+}
+#error {
+  grid-column: 1/-1;
+}
+.horses.running #live {
+  top: 12px;
+  left: 12px;
+  width: 230px;
+  max-height: calc(100dvh - 24px);
+  z-index: 2;
+}
+.horses #ranking {
+  max-height: calc(100dvh - 210px);
+  overflow: auto;
+}
+.horses #ranking .line {
+  font-size: 12px;
+  padding: 0 5px;
+  gap: 5px;
+}
+.horses.running #meadow {
+  height: 100dvh;
+}
+.horses #countdown {
+  color: white;
+  text-shadow: 0 4px 16px #381750;
+}
+.running {
+  overflow: hidden;
+}
+@media (max-width: 780px) {
+  body:not(.running) header {
+    padding: 14px 16px;
+  }
+  header h1 {
+    font-size: clamp(13px, 3.8vw, 19px);
+    gap: 6px;
+    max-width: 65%;
+  }
+  header h1 svg {
+    width: 32px;
+    flex: none;
+  }
+  main {
+    padding: 80px 15px 20px;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    max-width: 560px;
+    align-content: start;
+  }
+  #modes {
+    grid-row: 1;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 10px;
+  }
+  #modes h2 {
+    grid-column: 1/-1;
+  }
+  .mode {
+    min-height: 138px;
+    padding: 10px;
+    justify-content: flex-end;
+    gap: 2px;
+    border-radius: 16px;
+  }
+  .mode:before,
+  #horses:before {
+    background-position: 78% center;
+  }
+  .mode:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 25%, #0e0926e8 90%);
+    z-index: -1;
+  }
+  .mode strong {
+    font-size: clamp(15px, 4.3vw, 20px);
+  }
+  .mode span:not(.pick) {
+    display: none;
+  }
+  .mode small {
+    font-size: 12px;
+    background: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pick {
+    right: auto;
+    left: 8px;
+    top: 8px;
+    transform: scale(0.85);
+  }
+  #entries {
+    max-height: 210px;
+  }
+  .horses.running #live {
+    top: auto;
+    bottom: 6px;
+    left: 2%;
+    width: 96%;
+    max-height: 26dvh;
+    padding: 9px;
+  }
+  .horses #ranking {
+    max-height: calc(26dvh - 84px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .horses #ranking .line {
+    height: 26px;
+  }
+  .horses #section {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    font-size: 12px;
+  }
+  .horses #stop {
+    margin: 0 auto;
+  }
+  .horses #timer {
+    margin: 0 0 5px;
+  }
+  .horses.running header {
+    padding: 10px 12px;
+  }
+  .horses.running nav {
+    gap: 5px;
+  }
+  .horses.running nav button {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.horses.running #shade {
+  background: none;
+}
+.horses #result {
+  width: min(94vw, 440px);
+}
+#order {
+  max-height: 40dvh;
 }

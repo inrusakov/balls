@@ -717,13 +717,13 @@ export function view(canvas, map) {
     const badge = document.querySelector('#section')
     const label = section
       ? section.hole
-        ? 'Воронка ' + (map.funnels.indexOf(section) + 1)
-        : 'Двойные диски ' + (map.drops.indexOf(section) + 1)
+        ? 'Воронка'
+        : 'Двойные диски'
       : ''
-    const gates = near(map.wheels[0].s - 10, map.wheels[1].s + 1, 17)
-    const bars = near(map.bigBars[0].s - 9, map.bigBars[1].s + 5)
+    const gates = near(map.wheels[0].s - 10, map.wheels[0].s + 1, 17)
+    const bars = near(map.bigBars[0].s - 9, map.bigBars[0].s + 5)
     const stage = map.stages.find(({ start, end }) => near(start, end) > 0.5)
-    const name = stage?.name ?? (bars > 0.5 ? 'Планки с прорезями' : gates > 0.5 ? 'Двойные крутилки' : label)
+    const name = stage?.name ?? (bars > 0.5 ? 'Планка с прорезями' : gates > 0.5 ? 'Крутилка' : label)
     if (badge.textContent !== name) badge.textContent = name
     const drop = section?.disks
       ? section
@@ -759,7 +759,7 @@ export function view(canvas, map) {
     }
     fit += bars * 8
     if (gates) {
-      center.lerp(position(0, (map.wheels[0].s + map.wheels[1].s) / 2, 4), gates * 0.85)
+      center.lerp(position(0, map.wheels[0].s, 4), gates * 0.85)
       fit += gates * Math.max(14, (31 * focal) / (w - left) - 18)
     }
     target.lerp(center, time === 0 ? 1 : 1 - Math.exp(-7 * dt))

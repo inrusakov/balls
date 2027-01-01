@@ -19,7 +19,7 @@ for (const n of [2, 4, 6, 12, 30]) {
     times.push(Math.round(race.time))
   }
   const average = times.reduce((a, b) => a + b) / times.length
-  assert(average > 125 && average < 175)
+  assert(average > 60 && average < 95)
   console.log(n, times)
 }
 
@@ -39,7 +39,7 @@ const exits = map.funnels.map(() => new Set())
 let slowed = 0
 const branches = map.forks.map(() => new Set())
 const crossed = map.wheels.map(() => new Set())
-assert.equal(crossed.length, 2)
+assert.equal(crossed.length, 1)
 const passed = map.disks.map(() => new Set())
 let captures = 0,
   boosts = 0,
@@ -124,10 +124,9 @@ while (race.finish.length < race.balls.length && race.time < 220) {
 }
 assert.equal(race.finish.length, race.balls.length)
 assert.equal(hits.size, bars.length)
-assert.equal(slitPasses.size, 2)
+assert.equal(slitPasses.size, 1)
 for (const ids of exits) assert.equal(ids.size, race.balls.length)
-for (const group of turns)
-  assert(group.reduce((sum, t) => sum + Math.abs(t.total), 0) > 3 * group.length)
+for (const group of turns) assert(group.reduce((sum, t) => sum + Math.abs(t.total), 0) > 3 * group.length)
 assert(slowed > 0)
 for (const sides of branches) assert.equal(sides.size, 2)
 for (const ids of [...passed, ...crossed]) assert.equal(ids.size, race.balls.length)
@@ -182,11 +181,9 @@ while (trap.event && trap.time < caught + 2) {
 assert(Math.abs(trap.time - caught - 1.5) <= step + 1e-8)
 assert(first.s > spot && second.s > first.s)
 
-
 for (const name of new Set(map.stages.map((stage) => stage.name)))
-  assert(map.stages.filter((stage) => stage.name === name).length <= 2)
-for (const group of [map.forks, map.drops, map.funnels, map.wheels, map.bigBars])
-  assert(group.length <= 2)
+  assert(map.stages.filter((stage) => stage.name === name).length === 1)
+for (const group of [map.forks, map.drops, map.funnels, map.wheels, map.bigBars]) assert(group.length === 1)
 
 function probe(x, s) {
   const trial = createRace(['A'], map, false)
@@ -224,7 +221,7 @@ for (const side of [-1, 0, 1]) {
 for (const side of [-1, 1]) {
   for (const outer of [false, true]) {
     const x = (s) => side * (map.split(s) + (outer ? map.width(s) : 0))
-    const heading = (s, offset = x) => Math.atan((offset(s + 0.25) - offset(s - 0.25)) * 2) * 180 / Math.PI
+    const heading = (s, offset = x) => (Math.atan((offset(s + 0.25) - offset(s - 0.25)) * 2) * 180) / Math.PI
     const rail = (s) => map.center(s) + x(s)
     for (let s = 0; s <= map.length; s += 0.5) {
       if (map.freeSections.some((f) => s >= f.start - 5.25 && s <= f.landing + 5.25)) continue
@@ -241,7 +238,8 @@ for (const side of [-1, 1]) {
 // Check the global sweep independently of lane divergence and deck width.
 for (const section of map.freeSections) assert.equal(map.center(section.start), map.center(section.landing))
 assert(Math.abs(map.center(458) - map.center(431)) > 3)
-let reversals = 0, direction = 0
+let reversals = 0,
+  direction = 0
 for (let i = 0; i <= map.length * 10; i++) {
   const s = i / 10
   const slope = (map.center(s + 0.1) - map.center(s)) * 10
@@ -253,7 +251,7 @@ for (let i = 0; i <= map.length * 10; i++) {
   }
   if (!map.forks.some((a) => s > a && s < a + map.forkLength)) assert.equal(map.split(s), 0)
 }
-assert(reversals >= 4 && reversals <= 8)
+assert(reversals === 3)
 for (const start of map.forks) {
   const trial = createRace(['Center'], map, false)
   const b = trial.balls[0]
@@ -266,4 +264,36 @@ for (const start of map.forks) {
     last = worldX
   }
   assert(b.s >= start + 14 && Math.abs(b.x) >= radius)
+}
+
+import { createGallop, runGallop, distance, spells, cooldown, weight } from './gallop.js'
+for (const gap of [0, 5, 20, 40, 90]) {
+  assert(cooldown(gap + 1) < cooldown(gap))
+  assert(weight(gap + 1, 0) / weight(gap + 1, 25) > weight(gap, 0) / weight(gap, 25))
+}
+let seed = 123
+const random = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296
+for (const n of [2, 4, 10, 30, 60]) {
+  const times = []
+  const seen = new Set()
+  for (let k = 0; k < 5; k++) {
+    const r = createGallop(
+      Array.from({ length: n }, (_, i) => 'Horse ' + i),
+      random,
+    )
+    while (r.finish.length < n && r.time < 90) {
+      runGallop(r, step)
+      for (const shot of r.shots) {
+        assert.notEqual(shot.target, shot.caster)
+        seen.add(shot.spell)
+      }
+    }
+    assert.equal(new Set(r.finish).size, n)
+    assert(r.hits >= n)
+    assert(r.finish.every((b, i) => b.s === distance && (!i || b.time >= r.finish[i - 1].time)))
+    times.push(Math.round(r.time))
+  }
+  assert.equal(seen.size, spells.length)
+  assert(Math.abs(times.reduce((a, b) => a + b) / times.length - 72) < 4)
+  console.log('Скачки', n, times)
 }

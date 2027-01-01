@@ -1,5 +1,5 @@
 import { diskOffset, outer } from './free.js'
-const drops = [140, 950].map((start) => ({
+const drops = [140].map((start) => ({
   start,
   landing: start + 18,
   offset: diskOffset,
@@ -9,9 +9,9 @@ const drops = [140, 950].map((start) => ({
   ],
 }))
 const disks = drops.flatMap((d) => d.disks)
-const forks = [286, 718]
+const forks = [286]
 const forkLength = 110
-const funnels = [570, 1266].map((start, i) => ({
+const funnels = [570].map((start, i) => ({
   start,
   landing: start + 88,
   rim: 11.5,
@@ -23,7 +23,7 @@ const funnels = [570, 1266].map((start, i) => ({
 }))
 const freeSections = [...drops, ...funnels]
 const plinko = { start: 500, end: 548 }
-const wheels = [77, 94].map((s, i) => ({
+const wheels = [85].map((s, i) => ({
   s,
   height: 3.8,
   radius: 7.5,
@@ -39,11 +39,6 @@ const stages = [
   ['Челноки', 405, 431],
   ['Турбополосы', 458, 476],
   ['Пресс', 677, 699],
-  ['Бамперы', 843, 861],
-  ['Карусель', 1024, 1046],
-  ['Пресс', 1110, 1132],
-  ['Челноки', 1190, 1216],
-  ['Турбополосы', 1432, 1450],
 ].map(([name, start, end]) => ({ name, start, end }))
 const sections = [
   ...stages.map(({ start, end }) => [start - 4, end + 4]),
@@ -63,11 +58,7 @@ const sweeps = [
   [0, drops[0].start, 14],
   [drops[0].landing, forks[0] + 22, -4],
   [forks[0] + 66, funnels[0].start, 19],
-  [funnels[0].landing, forks[1] + 22, 12],
-  [forks[1] + 66, drops[1].start, 31],
-  [drops[1].landing, 1117, 13],
-  [1117, funnels[1].start, 31],
-  [funnels[1].landing, 1502, 13],
+  [funnels[0].landing, 740, 12],
 ]
 function center(s) {
   let x = 0
@@ -97,7 +88,7 @@ const boardSlope = -1.32
 const boardFall = -Math.sin(boardSlope) - 0.105
 const boardRun = 1 - Math.cos(boardSlope)
 
-const bigBars = [197, 219].map((s, i) => ({
+const bigBars = [208].map((s, i) => ({
   s,
   x: 0,
   r: 0.62,
@@ -206,8 +197,8 @@ const eclipse = {
   tilt,
   path,
   name: 'Тольяттинское затмение',
-  duration: '2 мин 30 сек',
-  length: 1502,
+  duration: '1 мин 17 сек',
+  length: 740,
   obstacles,
   center,
   divider,

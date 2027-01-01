@@ -1,10 +1,31 @@
 import { maps } from './maps.js'
 import { advance, colorFor, createRace, step } from './race.js'
+import { createGallop, runGallop } from './gallop.js'
+import { meadow, avatar, region } from './meadow.js'
+import { sky } from './sky.js'
 import { view } from './view.js'
 
 const $ = (id) => document.getElementById(id)
-let map = maps[0],
-  draw = view($('world'), map)
+const map = maps[0]
+let draw,
+  horses = false
+function render() {
+  if (!playing) return
+  if (horses) meadow($('meadow'), race)
+  else draw(race, true)
+}
+function choose(next) {
+  horses = next
+  document.body.classList.toggle('horses', horses)
+  $('horses').setAttribute('aria-pressed', String(horses))
+  $('marbles').setAttribute('aria-pressed', String(!horses))
+  $('error').hidden = true
+  $('startText').textContent = horses ? 'Начать скачки' : 'Начать заезд'
+  setup(names())
+}
+$('horses').onclick = () => choose(true)
+$('marbles').onclick = () => choose(false)
+sky($('sky'), innerWidth, innerHeight)
 let race,
   playing = false,
   previous,
@@ -49,45 +70,19 @@ if (!document.fullscreenEnabled) $('full').hidden = true
 document.onfullscreenchange = () =>
   icon(
     'full',
-    document.fullscreenElement
-      ? 'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6'
-      : 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
+    document.fullscreenElement ? 'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6' : 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
     document.fullscreenElement ? 'Выйти из полноэкранного режима' : 'На весь экран',
   )
 document.onfullscreenchange()
 $('full').onclick = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-$('select').onclick = () => $('maps').showModal()
-$('maps').querySelector('.close').onclick = () => $('maps').close()
-function showMap() {
-  const number = String(maps.indexOf(map) + 1).padStart(2, '0')
-  $('mapNumber').textContent = 'КАРТА ' + number
-  $('mapName').textContent = map.name
-  $('duration').textContent = '≈ ' + map.duration
-  $('choices').replaceChildren(
-    ...maps.map((level, index) => {
-      const button = document.createElement('button')
-      button.textContent =
-        String(index + 1).padStart(2, '0') + '　' + level.name + (level === map ? '　✓' : '')
-      button.onclick = () => {
-        if (level !== map) {
-          draw.dispose()
-          map = level
-          draw = view($('world'), map)
-          setup(names())
-          showMap()
-        }
-        $('maps').close()
-      }
-      return button
-    }),
-  )
-}
-showMap()
-
 function line(id) {
   const row = document.createElement('div')
   row.className = 'line'
+  if (horses) {
+    row.append(avatar(id))
+    return row
+  }
   const dot = document.createElement('div')
   dot.className = 'ball'
   dot.style.setProperty('--c', colorFor(id))
@@ -106,8 +101,6 @@ function setup(list, focus) {
     input.placeholder = 'Имя участника'
     input.setAttribute('aria-label', 'Участник ' + (id + 1))
     input.oninput = () => {
-      race.balls[id].name = input.value.trim()
-      draw(race, false)
       $('entries')
         .querySelectorAll('input')
         .forEach((el) => el.setCustomValidity(''))
@@ -124,14 +117,13 @@ function setup(list, focus) {
     if (id === focus) input.focus()
   })
   $('count').textContent = list.length
-  race = createRace(list, map, false)
-  draw(race, false)
 }
 $('add').onclick = () => setup([...names(), ''], names().length)
 setup(['Алексей', 'Даша', 'Максим', 'Соня'])
 window.addEventListener('resize', () => {
-  draw.resize()
-  draw(race, playing)
+  if (playing && !horses) draw.resize()
+  else if (!playing) sky($('sky'), innerWidth, innerHeight)
+  render()
 })
 $('setup').onsubmit = (e) => {
   e.preventDefault()
@@ -145,12 +137,25 @@ $('setup').onsubmit = (e) => {
   start()
 }
 function start() {
+  if (!horses) {
+    try {
+      draw ??= view($('world'), map)
+      draw.resize()
+    } catch {
+      $('error').hidden = false
+      return
+    }
+  }
   $('result').close()
+  window.scrollTo(0, 0)
+  $('meadow').hidden = !horses
+  $('mood').hidden = true
+  $('section').textContent = ''
   playing = true
   document.body.classList.add('running')
   document.querySelector('main').hidden = true
   $('live').hidden = false
-  race = createRace(names(), map)
+  race = horses ? createGallop(names()) : createRace(names(), map)
   previous = performance.now()
   buffer = places = 0
   remaining = 3
@@ -167,7 +172,7 @@ function ranking(id, balls) {
       row.prepend(String(i + 1))
       const name = document.createElement('span')
       name.textContent = b.name
-      row.append(name, b.time ? b.time.toFixed(2) + ' с' : '')
+      row.append(name, b.time ? b.time.toFixed(2) + ' с' : horses ? (b.effect?.name ?? '') : '')
       return row
     }),
   )
@@ -184,7 +189,8 @@ function tick(now) {
     buffer = Math.min(0.05, Math.max(0, -remaining))
   } else buffer += Math.min(dt, 0.05) // Avoid skipping entire sections after a suspended frame.
   while (buffer >= step && race.finish.length < race.balls.length) {
-    advance(race)
+    if (horses) runGallop(race, step)
+    else advance(race)
     buffer -= step
   }
   if (places !== race.finish.length) beep(720)
@@ -194,10 +200,11 @@ function tick(now) {
     Math.floor(race.time * 6) !== Math.floor((race.time - dt) * 6)
   ) {
     places = race.finish.length
+    if (horses) $('section').textContent = region(race)
     $('timer').textContent = clock(race.time)
     ranking('ranking', [...race.finish, ...race.balls.filter((b) => !b.time).sort((a, b) => b.s - a.s)])
   }
-  draw(race, true)
+  render()
   if (places === race.balls.length) {
     $('live').hidden = true
     ranking('order', race.finish)
@@ -207,6 +214,8 @@ function tick(now) {
 function back() {
   cancelAnimationFrame(frame)
   playing = false
+  $('meadow').hidden = true
+  document.body.classList.remove('has-mood', 'drunk')
   $('result').close()
   $('live').hidden = true
   $('countdown').textContent = ''
