@@ -1,16 +1,19 @@
+import {attach} from './multiplayer.js'
+import { create, advance, step } from './engine.js'
 import { maps } from './maps.js'
-import { advance, colorFor, createRace, step } from './race.js'
+import { colorFor } from './race.js'
 import { sky } from './sky.js'
 import { view } from './view.js'
 
 const map = maps[0]
 let draw
 export const marbles = {
+  attach,
   id: 'marbles',
   startLabel: 'Начать заезд',
   step,
   advance,
-  create: (names, random) => createRace(names, map, true, random),
+  create,
   avatar(id) {
     const dot = document.createElement('div')
     dot.className = 'ball'

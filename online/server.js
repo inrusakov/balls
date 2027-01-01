@@ -1,4 +1,5 @@
-const pages = {}
+const runtime = { enabled: false, pages: {} }
+const { pages } = runtime
 const modes = ['marbles', 'horses', 'arena', 'evolution']
 const ttl = 40000
 const uuid = () => crypto.randomUUID()
@@ -190,6 +191,10 @@ async function api(db, q) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    if (url.pathname === '/game.config.js')
+      return new Response('export const multiplayer = ' + runtime.enabled + '\n', {
+        headers: { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' },
+      })
     if (url.pathname !== '/api/room') {
       const path = url.pathname.replace(/index\.html$/, '')
       if (pages[path])
@@ -199,6 +204,7 @@ export default {
       if (pages[path + '/']) return Response.redirect(url.origin + path + '/', 302)
       return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 })
     }
+    if (!runtime.enabled && env.localOnline !== true) return reply({ error: 'Мультиплеер выключен' }, 404)
     try {
       requireThat(
         request.method === 'POST' && request.headers.get('content-type')?.startsWith('application/json'),

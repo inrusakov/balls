@@ -1,4 +1,3 @@
-import { icon } from './icons.js'
 import { session } from './play.js'
 const $ = (id) => document.getElementById(id)
 function button(text, click) {
@@ -8,7 +7,7 @@ function button(text, click) {
   node.onclick = click
   return node
 }
-export function lobby(modes, app) {
+export function lobby(modes, app, config) {
   let auth = JSON.parse(sessionStorage.getItem('seat') || 'null'),
     room,
     game,
@@ -97,7 +96,7 @@ export function lobby(modes, app) {
           app.reset()
           screen('room')
           app.choose(modes.find((m) => m.id === data.mode))
-          game = session(data, send)
+          game = session(data, send, config)
           game.update(data, latency)
           $('actions').replaceChildren()
           $('actions').hidden = true
@@ -207,7 +206,6 @@ export function lobby(modes, app) {
     }
   }
   for (const m of modes) {
-    $(m.id).querySelector('strong').prepend(icon(m.id))
     $(m.id).onclick = () => send('mode', { mode: m.id })
   }
   $('setup').onsubmit = (e) => {

@@ -1,9 +1,10 @@
 // Bundle local copies so a single mode directory is a complete npm project.
+import { modeIds } from './profiles.js'
 import { readFileSync, writeFileSync } from 'node:fs'
-for (const mode of ['marbles', 'horses', 'arena', 'evolution']) {
-  for (const file of ['player.js', 'base.css']) {
+for (const mode of modeIds) {
+  for (const file of ['player.js', 'base.css', ...(mode === 'horses' ? [] : ['vote.js'])]) {
     const path = `modes/${mode}/${file}`
-    const source = readFileSync(file)
+    const source = readFileSync(file === 'vote.js' ? 'online/vote.js' : file)
     if (process.argv.includes('--check')) {
       if (!source.equals(readFileSync(path))) throw Error('Run npm run sync:ui to refresh ' + path)
     } else writeFileSync(path, source)

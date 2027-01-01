@@ -90,16 +90,10 @@ export function runGallop(race, dt) {
       b.next = time + 1.5 + random() * 2
     }
     const gap = Math.max(0, lead - b.s)
-    if (b.stock?.length < 2 || !b.stock) b.charge = Math.min(1, b.charge + dt / (cooldown(gap) * b.delay))
-    if (b.stock) {
-      if (b.charge === 1 && b.stock.length < 2) {
-        b.stock.push({ serial: ++b.serial, spell: spells[Math.floor(random() * 3)] })
-        b.charge = 0
-        b.delay = 0.82 + random() * 0.36
-      }
-      const next = b.stock.find((s) => !b.manual || s.used)
-      if (next && cast(race, b, lead, next.spell)) b.stock.splice(b.stock.indexOf(next), 1)
-    } else if (b.charge === 1) {
+    const charge = dt / (cooldown(gap) * b.delay)
+    if (race.castTurn) race.castTurn(b, charge, (spell) => cast(race, b, lead, spell))
+    else b.charge = Math.min(1, b.charge + charge)
+    if (!race.castTurn && b.charge === 1) {
       b.ready ??= time + random() * 0.4
       if (
         time >= race.nextCast &&

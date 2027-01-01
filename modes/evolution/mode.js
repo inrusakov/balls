@@ -1,7 +1,10 @@
-import { create, advance, level, step } from './life.js'
+import {attach} from './multiplayer.js'
+import { create, advance, step } from './engine.js'
+import { level } from './life.js'
 import { draw, avatar } from './cells.js'
 const pond = () => document.getElementById('pond')
 export const evolution = {
+  attach,
   id: 'evolution',
   startLabel: 'Начать эволюцию',
   stopLabel: 'Завершить игру',

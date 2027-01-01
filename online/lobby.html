@@ -1,0 +1,48 @@
+    <section id="gate">
+      <button id="enter"><span>Войти</span></button>
+      <button id="make"><span>Создать</span></button>
+    </section>
+    <dialog id="prompt" class="panel">
+      <form id="credentials">
+        <h2 id="heading"></h2>
+        <input
+          id="nickname"
+          autocomplete="nickname"
+          placeholder="Ваше имя"
+          aria-label="Ваше имя"
+          maxlength="22"
+          required
+        />
+        <div id="code" hidden>
+          <label for="pin">Пароль из четырёх цифр</label>
+          <input
+            id="pin"
+            maxlength="4"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]{4}"
+            autocomplete="off"
+          />
+          <div id="pad" hidden></div>
+        </div>
+        <p id="issue" role="alert"></p>
+        <button class="primary" id="confirm"></button>
+        <button type="button" id="cancel">Отмена</button>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <section id="browse" class="panel" hidden>
+      <h2>Активные лобби <button id="home">Назад</button></h2>
+      <div id="rooms" aria-live="polite">Загрузка…</div>
+    </section>
+      <div id="bar"><button id="exit">← Выйти</button><button id="lock"></button></div>
+        <div id="members"></div>
+        <div id="bot">
+          <input id="botname" maxlength="22" placeholder="Имя бота" aria-label="Имя бота" /><button
+            type="button"
+            id="plus"
+          >
+            ＋ Добавить
+          </button>
+        </div>
+        <p id="waiting" hidden>Ждём старта от создателя лобби</p>

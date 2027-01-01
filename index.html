@@ -10,41 +10,8 @@
   <link rel="stylesheet" href="./modes/horses/scene.css" />
   <link rel="stylesheet" href="./modes/arena/scene.css" />
   <link rel="stylesheet" href="./modes/evolution/scene.css" />
-  <link rel="stylesheet" href="./online/style.css" />
+  <link rel="stylesheet" href="./hud.css" />
   <body>
-    <section id="gate">
-      <button id="enter"><span>Войти</span></button>
-      <button id="make"><span>Создать</span></button>
-    </section>
-    <dialog id="prompt" class="panel">
-      <form id="credentials">
-        <h2 id="heading"></h2>
-        <input
-          id="nickname"
-          autocomplete="nickname"
-          placeholder="Ваше имя"
-          aria-label="Ваше имя"
-          maxlength="22"
-          required
-        />
-        <div id="code" hidden>
-          <label for="pin">Пароль из четырёх цифр</label>
-          <input
-            id="pin"
-            maxlength="4"
-            type="password"
-            inputmode="numeric"
-            pattern="[0-9]{4}"
-            autocomplete="off"
-          />
-          <div id="pad" hidden></div>
-        </div>
-        <p id="issue" role="alert"></p>
-        <button class="primary" id="confirm"></button>
-        <button type="button" id="cancel">Отмена</button>
-      </form>
-    </dialog>
-    <div id="toast" role="status" hidden></div>
     <canvas id="pond" hidden></canvas>
     <canvas id="sky"></canvas><canvas id="planet" width="800" height="440" aria-hidden="true"></canvas>
     <div id="cosmos" aria-hidden="true">
@@ -59,32 +26,17 @@
     <canvas id="meadow" hidden></canvas>
     <div id="colosseum" hidden><canvas id="pit"></canvas><canvas id="badges"></canvas></div>
     <div id="shade"></div>
-    <section id="browse" class="panel" hidden>
-      <h2>Активные лобби <button id="home">Назад</button></h2>
-      <div id="rooms" aria-live="polite">Загрузка…</div>
-    </section>
     <header>
       <nav>
         <button id="sound" aria-label="Включить звук"></button
         ><button id="full" aria-label="На весь экран"></button>
       </nav>
     </header>
-    <main hidden>
-      <div id="bar"><button id="exit">← Выйти</button><button id="lock"></button></div>
+    <main>
       <form id="setup" class="panel">
         <h2>Участники <small id="count"></small></h2>
-        <div id="entries" hidden></div>
-        <div id="members"></div>
-        <div id="bot">
-          <input id="botname" maxlength="22" placeholder="Имя бота" aria-label="Имя бота" /><button
-            type="button"
-            id="plus"
-          >
-            ＋ Добавить
-          </button>
-        </div>
-        <p id="waiting" hidden>Ждём старта от создателя лобби</p>
-        <button type="button" id="add" hidden>＋　Добавить участника</button>
+        <div id="entries"></div>
+        <button type="button" id="add">＋　Добавить участника</button>
         <button class="primary">
           <svg viewBox="0 0 20 20">
             <path d="M4 3 Q4 1 6 2 L17 9 Q19 10 17 11 L6 18 Q4 19 4 17Z" fill="currentColor" /></svg

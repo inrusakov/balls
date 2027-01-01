@@ -1,8 +1,11 @@
-import { advance, create, hue, step, weapons } from './combat.js'
+import {attach} from './multiplayer.js'
+import { create, advance, step } from './engine.js'
+import { hue, weapons } from './combat.js'
 import { createView } from './scene.js'
 let draw
 const $ = (id) => document.getElementById(id)
 export const arena = {
+  attach,
   id: 'arena',
   startLabel: 'Начать бой',
   stopLabel: 'Завершить бой',

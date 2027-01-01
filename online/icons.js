@@ -1,13 +1,5 @@
-// Compact vector insignia. Stroke and inset colors remain legible at touch sizes.
+import { drawIcon } from '../icons.js'
 const symbols = {
-  marbles: ['#d0a6ff', 'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM8 10q1-3 4-3M3 14Q-2 23 14 15T20 9'],
-  horses: ['#ffe5a0', 'M7 3C-1 14 4 22 12 22S25 14 17 3l-4 2c5 9 2 12-1 12S6 14 11 5ZM7 11h.2M17 11h.2'],
-  arena: ['#ffba72', 'M3 3l5 1 12 16M3 3l1 5 16 12M14 20l6-6M21 3l-5 1-4 5m9-6-1 5-5 4M9 15l-5 5M4 14l6 6'],
-  evolution: [
-    '#73ffde',
-    'M4 7Q6 1 13 5Q22 5 21 13Q21 22 12 20Q1 20 4 7ZM8 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M17 9h.1M16 16h.1',
-  ],
-
   Злость: ['#ff7965', 'M10 5 21 3l-2 11M5 10 12 3M5 14l3-2 5 2 1 4-4 3H6l-3-4Z M16 8l-3 3'],
   Доброта: ['#70ffcf', 'M12 20 4 12C-1 5 7 1 12 7c5-6 13-2 8 5Z M5 12h4l2-3 2 6 2-3h4'],
   Удивление: ['#ffdb68', 'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z M4 3v4M2 5h4M18 19h4M20 17v4'],
@@ -24,11 +16,5 @@ const symbols = {
   Пластырь: ['#84ffb3', 'M4 13 13 4a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7-7Z M9 12h6M12 9v6M6 17h.1M18 7h.1'],
 }
 export function icon(name) {
-  const [color, path] = symbols[name]
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('viewBox', '0 0 24 24')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.style.color = color
-  svg.innerHTML = '<path d="' + path + '"/>'
-  return svg
+  return drawIcon(symbols[name])
 }

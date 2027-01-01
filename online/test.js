@@ -1,3 +1,5 @@
+import { attach as horseControls } from '../modes/horses/multiplayer.js'
+import { attach as marbleControls } from '../modes/marbles/multiplayer.js'
 import { maps } from '../modes/marbles/maps.js'
 import { DB } from './local.js'
 import assert from 'node:assert/strict'
@@ -13,7 +15,7 @@ async function call(op, player = {}, args = {}, status = 200) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ op, id: player.id, key: player.key, ...args }),
   })
-  const res = await worker.fetch(req, { DB })
+  const res = await worker.fetch(req, { DB, localOnline: true })
   const data = await res.json()
   assert.equal(res.status, status, JSON.stringify(data))
   return data
@@ -31,7 +33,8 @@ const data = await call('start', host)
 assert.equal(data.players.length, 3)
 const heartbeat = await call('poll', host, { rev: data.rev })
 assert(heartbeat.unchanged && !heartbeat.game)
-const clock = session(data)
+assert.equal(session(data, null, { multiplayer: false }), null)
+const clock = session(data, null, { multiplayer: true })
 clock.update(data)
 const now = performance.now()
 const initial = clock.time(now)
@@ -51,8 +54,14 @@ Date.now = real
 for (const mode of [
   arena,
   evolution,
-  { id: 'horses', create: createGallop, advance: runGallop, step },
-  { id: 'marbles', create: (n, r) => createRace(n, maps[0], true, r), step: ballStep, advance },
+  { id: 'horses', attach: horseControls, create: createGallop, advance: runGallop, step },
+  {
+    id: 'marbles',
+    attach: marbleControls,
+    create: (n, r) => createRace(n, maps[0], true, r),
+    step: ballStep,
+    advance,
+  },
 ]) {
   const room = {
     ...data,
@@ -71,7 +80,9 @@ for (const mode of [
   }
   function play(delayed) {
     const log = room.game.events
-    const net = session({ ...room, game: { ...room.game, events: delayed ? [] : log } })
+    const net = session({ ...room, game: { ...room.game, events: delayed ? [] : log } }, null, {
+      multiplayer: true,
+    })
     let r = net.create(mode, ['А', 'Б', 'В'])
     let arrived = false
     if (mode.id === 'evolution') assert.equal(r.food.length, 0)

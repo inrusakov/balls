@@ -1,7 +1,7 @@
 export function mount(modes) {
   const $ = (id) => document.getElementById(id)
   let lastRanking = '',
-    net
+    driver
   let mode = modes[0]
   function render() {
     if (playing) mode.render(race)
@@ -159,7 +159,7 @@ export function mount(modes) {
     document.body.classList.add('running')
     document.querySelector('main').hidden = true
     $('live').hidden = false
-    race = net ? net.create(mode, names()) : mode.create(names())
+    race = driver ? driver.create(mode, names()) : mode.create(names())
     previous = performance.now()
     buffer = places = 0
     remaining = 3
@@ -189,27 +189,28 @@ export function mount(modes) {
   function tick(now) {
     const dt = Math.max(0, (now - previous) / 1000)
     previous = now
-    const target = net?.time()
-    if (net) remaining = Math.max(0, -target)
-    if (remaining > 0 || (net && lastTick !== 0)) {
-      if (!net) remaining -= dt
+    const frameState = driver?.frame(mode, race)
+    const target = frameState?.time
+    if (driver) remaining = Math.max(0, -target)
+    if (remaining > 0 || (driver && lastTick !== 0)) {
+      if (!driver) remaining -= dt
       const n = Math.max(0, Math.ceil(remaining))
       if (n !== lastTick) beep(n ? 440 : 880)
       lastTick = n
       $('countdown').textContent = n || ''
       buffer = Math.min(0.05, Math.max(0, -remaining))
     } else buffer += Math.min(dt, 0.05) // Avoid skipping entire sections after a suspended frame.
-    if (net) {
-      race = net.repair(mode, race)
+    if (driver) {
+      race = frameState.race
       buffer = target - race.time
     }
     const { step } = mode
     while (buffer >= step && race.finish.length < race.balls.length) {
-      net?.before(race)
+      driver?.before(race)
       mode.advance(race, step)
       buffer -= step
     }
-    net?.ui(race)
+    driver?.ui(race)
     if (places !== race.finish.length) beep(720)
     if (
       places !== race.finish.length ||
@@ -228,7 +229,7 @@ export function mount(modes) {
       )
     }
     render()
-    if (places === race.balls.length && (!net || net.confirmed(race))) {
+    if (places === race.balls.length && (!driver || driver.confirmed(race))) {
       $('live').hidden = true
       ranking('order', race.finish)
       $('result').showModal()
@@ -250,13 +251,13 @@ export function mount(modes) {
   return {
     choose,
     begin(session, list) {
-      net = session
+      driver = session
       setup(list)
       start()
     },
     reset() {
       if (playing) back()
-      net = null
+      driver = null
     },
   }
 }
