@@ -1,4 +1,5 @@
 export const distance = 1000
+const carrotInterval = 20
 export const boostSeconds = 2.5
 export const spells = [
   { name: 'Оглушение', color: '#ffce42', duration: 0.83, speed: 0 },
@@ -26,15 +27,10 @@ export function createGallop(names, random = Math.random) {
     pace: 0,
     next: 0,
   }))
-  // One independent chance per field for the entire race, not per horse.
-  const carrots = [285, 780]
-    .filter(() => random() < 0.35)
-    .map((start) => ({
-      id: Math.floor(random() * balls.length),
-      s: start + random() * 115,
-      eaten: false,
-    }))
-  return { balls, random, time: 0, finish: [], shots: [], hits: 0, carrots, nextCast: 3 + random() * 2 }
+  return {
+    balls, random, time: 0, finish: [], shots: [], hits: 0,
+    carrots: [], nextCarrot: carrotInterval, nextCast: 3 + random() * 2,
+  }
 }
 
 function cast(race, caster, lead) {
@@ -56,6 +52,15 @@ function cast(race, caster, lead) {
 export function runGallop(race, dt) {
   const { balls, random, finish } = race
   const time = (race.time += dt)
+  if (time + 1e-9 >= race.nextCarrot) {
+    const active = balls.filter((b) => !b.time && b.s < distance)
+    if (active.length) {
+      const horse = active[Math.floor(random() * active.length)]
+      const ahead = Math.min(32, (distance - horse.s) / 2)
+      race.carrots.push({ id: horse.id, s: horse.s + ahead, eaten: false })
+    }
+    race.nextCarrot += carrotInterval
+  }
   const lead = balls.reduce((v, b) => (b.time ? v : Math.max(v, b.s)), 0)
   while (race.shots.length && race.shots[0].end <= time) {
     const { target, spell } = race.shots.shift()

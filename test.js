@@ -282,9 +282,10 @@ for (const n of [2, 4, 10, 30, 60]) {
       random,
     )
     let lastCast = -Infinity
-    assert(r.carrots.length <= 2)
+    assert.equal(r.carrots.length, 0)
     while (r.finish.length < n && r.time < 90) {
       runGallop(r, step)
+      assert.equal(r.carrots.length, Math.floor((r.time + 1e-9) / 20))
       for (const shot of r.shots) {
         if (shot.start !== lastCast) {
           assert(shot.start - lastCast >= 0.75)
@@ -307,8 +308,10 @@ for (const n of [2, 4, 10, 30, 60]) {
 }
 
 const snack = createGallop(['A', 'B'], () => 0.1)
-assert.equal(snack.carrots.length, 2)
-assert.equal(createGallop(['A', 'B'], () => 0.9).carrots.length, 0)
+snack.time = 20 - step
+snack.nextCast = 30
+runGallop(snack, step)
+assert.equal(snack.carrots.length, 1)
 const [lucky, other] = snack.balls
 lucky.s = other.s = snack.carrots[0].s
 runGallop(snack, step)
