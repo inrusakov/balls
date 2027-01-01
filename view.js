@@ -97,8 +97,8 @@ export function view(canvas, map) {
     const vertices = [],
       uv = [],
       indices = []
-    for (let i = 0; i <= Math.ceil(end - start); i++) {
-      const s = Math.min(start + i, end)
+    for (let i = 0; i <= Math.ceil((end - start) * 2); i++) {
+      const s = Math.min(start + i / 2, end)
       for (const [x, y] of [
         [x1, y1],
         [x2, y2],

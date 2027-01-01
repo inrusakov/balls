@@ -55,12 +55,47 @@ const sections = [
 ]
 const smooth = (t) => t * t * (3 - 2 * t)
 const clamp = (t) => Math.max(0, Math.min(1, t))
-function straight(s) {
-  for (const [a, b] of sections) {
-    if (s > a - 12 && s < b + 12) return smooth(clamp(1 - Math.max(a - s, s - b) / 12))
+// Straight decks joined by bends with zero slope and curvature at both ends.
+const ease = (t) => t ** 3 * (10 + t * (6 * t - 15))
+const bends = [
+  // Start, end, lateral position at the exit.
+  [4, 28, -4],
+  [106, 132, -9],
+  [158, 182, -5],
+  [374, 401, 0],
+  [435, 454, -2],
+  [480, 500, -5],
+  [548, 570, -8],
+  [806, 839, -1],
+  [865, 942, -20],
+  [968, 1020, -9],
+  [1050, 1106, 3],
+  [1136, 1186, -8],
+  [1220, 1266, -17],
+  [1354, 1428, 1],
+  [1454, 1502, -9],
+]
+function center(s) {
+  let x = 0
+  for (const [a, b, target] of bends) {
+    if (s <= a) break
+    if (s < b) return x + (target - x) * ease((s - a) / (b - a))
+    x = target
   }
-  return 0
+  return x
 }
+
+// Integral of smoothstep across [-r, r], matching the linear path beyond it.
+function ramp(x, r) {
+  if (x <= -r) return 0
+  if (x >= r) return x
+  const t = (x + r) / (2 * r)
+  return r * t ** 3 * (2 - t)
+}
+const blend = 5
+const boardSlope = -1.32
+const boardFall = -Math.sin(boardSlope) - 0.105
+const boardRun = 1 - Math.cos(boardSlope)
 
 const bigBars = [197, 219].map((s, i) => ({
   s,
@@ -109,15 +144,20 @@ for (let i = 0; i < 10; i++) {
 function split(s) {
   for (const start of forks) {
     const t = s - start
-    if (t >= 0 && t <= 88)
-      return 2.8 * smooth(clamp(t / 22)) + 7 * clamp((t - 22) / 44) - 9.8 * smooth(clamp((t - 66) / 22))
+    if (t >= 0 && t <= 88) {
+      const drift = (7 / 44) * (ramp(t - 22, 4) - ramp(t - 66, 4))
+      return 2.8 * smooth(clamp(t / 22)) + drift - 9.8 * smooth(clamp((t - 66) / 22))
+    }
   }
   return 0
 }
 function tilt(s) {
   for (const start of forks)
     if (s >= start + 22 && s <= start + 66) return ((s - start - 22) * Math.PI) / 22
-  return s >= plinko.start && s < plinko.end ? -1.32 : 0
+  const d = Math.min(s - plinko.start, plinko.end - s)
+  if (d <= -blend) return 0
+  const mix = smooth(clamp((d + blend) / (2 * blend)))
+  return Math.atan2(-0.105 - boardFall * mix, 1 - boardRun * mix) + (1 - mix) * Math.atan(0.105)
 }
 function path(s) {
   let y = -0.105 * s,
@@ -130,12 +170,14 @@ function path(s) {
   for (const start of forks) {
     const d = 44 * clamp((s - start - 22) / 44),
       angle = (d * Math.PI) / 22
-    y += 0.105 * d + 7 * (1 - Math.cos(angle))
+    const t = s - start - 22
+    const level = ramp(t, 4) - ramp(t - 44, 4)
+    y += 0.105 * level + 7 * (1 - Math.cos(angle))
     z += d - 7 * Math.sin(angle)
   }
-  const drop = 48 * clamp((s - plinko.start) / 48)
-  y -= (Math.sin(1.32) - 0.105) * drop
-  z += (1 - Math.cos(1.32)) * drop
+  const drop = ramp(s - plinko.start, blend) - ramp(s - plinko.end, blend)
+  y -= boardFall * drop
+  z += boardRun * drop
   for (const funnel of funnels) {
     const length = funnel.landing - funnel.start
     const bowl = clamp((s - funnel.start) / length)
@@ -163,18 +205,19 @@ const eclipse = {
   duration: '2 мин 30 сек',
   length: 1502,
   obstacles,
-  center: (s) => {
-    const a = Math.max(0, s - 6)
-    return -12 + (1 - straight(s)) * (9 * Math.cos(a / 16) + 3 * Math.cos(a / 11))
-  },
+  center,
   width: (s) => {
     for (const d of drops)
-      if (s >= d.landing && s < d.landing + 9) return outer - ((outer - 5.4) * (s - d.landing)) / 9
-    return s < 0
-      ? 5.4
-      : 5.4 +
-          1.6 * clamp(Math.min(s - 492, 556 - s) / 8) -
-          (1 - straight(s)) * 2.25 * Math.max(0, Math.sin(((s - 56) * Math.PI) / 27)) ** 2
+      if (s >= d.landing && s < d.landing + 16)
+        return outer - (outer - 5.4) * ease((s - d.landing) / 16)
+    const board = Math.min(s - plinko.start, plinko.end - s)
+    if (board > -16) return 5.4 + 1.6 * ease(clamp(1 + board / 16))
+    for (const [a, b] of bends) {
+      if (s <= a) break
+      if (b - a >= 40 && s < b && !drops.some((d) => d.landing === a))
+        return 5.4 - 0.85 * Math.sin(Math.PI * (s - a) / (b - a)) ** 4
+    }
+    return 5.4
   },
 }
 

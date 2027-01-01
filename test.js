@@ -205,3 +205,16 @@ for (const o of map.obstacles.filter((o) => o.travel || o.bumper)) {
   assert(b.v < (o.bumper ? -12 : 0))
   assert(Math.hypot(b.x - x, b.s - o.s) >= radius + o.r - 1e-6)
 }
+
+// Check both rails and the centerline, excluding intentional gaps at free falls.
+for (const side of [-1, 0, 1]) {
+  const x = (s) => map.center(s) + side * (map.width(s) + map.split(s))
+  for (let i = 1; i < map.length * 10; i++) {
+    const s = i / 10
+    if (map.freeSections.some((f) => s >= f.start && s <= f.landing)) continue
+    const before = (x(s) - x(s - 0.1)) * 10
+    const after = (x(s + 0.1) - x(s)) * 10
+    assert(Math.abs(before) < 0.8, `Steep lateral bend at ${s}`)
+    assert(Math.abs(after - before) < 0.025, `Rail corner at ${s}`)
+  }
+}
