@@ -265,7 +265,8 @@ export function meadow(canvas, race) {
   const min = Math.min(...balls.map((b) => b.s))
   const zoom = (area * 0.55) / Math.max(28, lead - min)
   const head = left + area * (0.39 + 0.34 * Math.min(1, lead / 34))
-  const point = (b) => [head + (b.s - lead) * zoom, top + (b.id + 0.5) * lane + (scale * 78 + caption) / 2]
+  const trackX = (meters) => head + (meters - lead) * zoom
+  const point = (b) => [trackX(b.s), top + (b.id + 0.5) * lane + (scale * 78 + caption) / 2]
   const scroll = lead * 8
   landscape(c, w, top, p)
   vignette(c, left, w, top, p)
@@ -323,7 +324,27 @@ export function meadow(canvas, race) {
       rect(x, y - 5, 6, 16, '#fff3cb')
     }
   }
-  const finishX = head + (distance - lead) * zoom
+  c.save()
+  c.textAlign = 'center'
+  c.font = '800 13px "Manrope Variable", sans-serif'
+  for (let meters = 250; meters <= distance; meters += 250) {
+    const x = trackX(meters)
+    if (x < -80 || x > w + 4) continue
+    c.save()
+    c.translate(x, top - 8)
+    rect(-2, -59, 5, 59, '#613627')
+    rect(-1, -59, 2, 59, '#ffedb5')
+    ellipse(c, 0, -60, 3.5, 3.5, '#ffcc53', '#713b24')
+    const flutter = 2 * Math.sin(time * 6)
+    c.translate(2, -56)
+    c.transform(1, flutter / 70, 0, 1, 0, 0)
+    shape(c, 'M0 0H74L65 13L74 26H0Z', meters === distance ? '#27223d' : '#b12238', '#fff2bd')
+    c.fillStyle = 'white'
+    c.fillText(meters + ' м', 32, 18)
+    c.restore()
+  }
+  c.restore()
+  const finishX = trackX(distance)
   if (finishX < w + 20)
     for (let j = 0; j < 2; j++)
       for (let y = top, k = 0; y < bottom; y += 9, k++)
