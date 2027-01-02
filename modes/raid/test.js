@@ -27,6 +27,8 @@ function run(n, seed = 123) {
       if (r.balls.some((b) => b.boost)) events.add('rally')
       for (const s of w.shots) events.add(s.arrow ? 'arrow' : s.origin ? 'tower' : 'queen')
       const castleDamage = r.balls.reduce((sum, b) => {
+        const towers = defenses.slice(0, b.stage).filter((d) => d.tower).length
+        assert.equal(b.units.length, 6 + towers)
         if (b.stage === defenses.length) return sum + b.damage - route
         const cleared = defenses.slice(0, b.stage + 1).reduce((total, d) => total + d.hp, 0)
         assert.equal(b.damage, cleared - b.hp)
@@ -43,6 +45,18 @@ function run(n, seed = 123) {
   assert.equal(r.finish.length, n)
   assert.equal(w.damage, w.total)
   assert(r.balls.every((b) => b.stage === defenses.length))
+  assert.equal(w.units.length, 9 * n)
+  for (const b of r.balls) {
+    for (const u of b.units.slice(6)) {
+      const base = b.units.find((v) => v.kind === u.kind)
+      assert(u.elite && u.row === b.id && u.max > base.max && u.power > base.power)
+      assert(w.units.includes(u))
+      assert(u.walk > 0)
+    }
+  }
+  if (n === 4) {
+    for (let i = 6; i < 9; i++) assert.equal(new Set(r.balls.map(b => b.units[i].kind)).size, 4)
+  }
   assert.equal(w.elapsed, r.time)
   assert.deepEqual(r.finish, r.ranking)
   assert.equal(

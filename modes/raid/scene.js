@@ -293,7 +293,7 @@ function painter(c) {
     if (chief) poly([5, shoulder, 21, shoulder + 6, 42, hip + 11 + phase * 3, 14, hip + 8], dye, 3)
     stroke([0, hip, -3, shoulder], ink, 13)
     poly([-12, shoulder, 9, shoulder, 6, hip, -8, hip], dye, 3)
-    rect(-9, hip - 7, 17, 5, chief ? gold : ink)
+    rect(-9, hip - 7, 17, 5, chief || u.elite ? gold : ink)
     stroke([5, shoulder, 15 + phase * 6, shoulder + 10, 6, hip], ink, 5)
     const head = shoulder - 13
     oval(-4, head, 13, 13, t - u.hit < 0.12 ? '#fff' : ink, 2)
@@ -301,7 +301,7 @@ function painter(c) {
     if (!bow) {
       poly(
         [-19, head - 4, -15, head - 14, -2, head - 18, 8, head - 12, 11, head + 3, 4, head + 7, 2, head - 4],
-        chief ? gold : '#bec1cb',
+        chief || u.elite ? gold : '#bec1cb',
       )
       rect(-19, head - 7, 26, 4, dye)
       if (chief) {
@@ -342,10 +342,14 @@ function painter(c) {
       rect(-10, -5, 20, 4, gold)
     }
     c.restore()
-    if (chief || u.hp < u.max) {
+    if (chief || u.elite || u.hp < u.max) {
       const yy = chief ? head - 44 : head - 27
       rect(-19, yy, 38, 6, ink)
-      rect(-18, yy + 1, (36 * u.hp) / u.max, 4, chief ? gold : '#82f092')
+      rect(-18, yy + 1, (36 * u.hp) / u.max, 4, chief || u.elite ? gold : '#82f092')
+      if (u.elite) {
+        c.translate(-20, yy + 3)
+        poly([0,-13,4,-5,13,-4,6,3,8,12,0,8,-8,12,-6,3,-13,-4,-4,-5], gold, 2)
+      }
     }
     c.restore()
   }
@@ -419,7 +423,7 @@ export function render(canvas, r, barkAge = Infinity) {
       dye = color(b.id)
     stroke([366, y + 4, 1180, y + 4], dye, 2)
     fortifications(b, y, scale, t)
-    const units = w.units.slice(b.id * 6, b.id * 6 + 6).sort((a, b) => b.x - a.x)
+    const units = b.units.slice().sort((a, b) => b.x - a.x)
     for (const u of units) soldier(u, w, lane, scale, b)
   }
   for (const s of w.shots) {

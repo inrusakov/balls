@@ -11,29 +11,38 @@ const stats = {
   bow: [39, 86, 8, 1.52],
   general: [190, 107, 31, 1.12],
 }
-function squad(row, rand) {
-  const units = []
-  for (const [i, kind] of ['general', 'guard', 'axe', 'axe', 'bow', 'bow'].entries()) {
-    const [hp, speed, power, period] = stats[kind]
-    units.push({
-      kind,
-      row,
-      x: 785 + i * 38 + rand() * 9,
-      long: i === 3,
-      offset: i * 37,
-      speed: speed * (0.92 + rand() * 0.16),
-      max: hp,
-      hp,
-      power,
-      period,
-      hit: -10,
-      attack: -10,
-      phase: rand() * 6.28,
-      walk: 0,
-      ready: rand() * 0.55,
-    })
+const formation = ['general', 'guard', 'axe', 'axe', 'bow', 'bow']
+function soldier(row, kind, i, rand) {
+  const elite = i >= formation.length
+  const [baseHp, speed, power, period] = stats[kind]
+  const hp = elite ? baseHp * 2 : baseHp
+  return {
+    kind,
+    row,
+    elite,
+    x: elite ? 950 : 785 + i * 38 + rand() * 9,
+    long: i === 3,
+    offset: i * 37,
+    speed: speed * (0.92 + rand() * 0.16),
+    max: hp,
+    hp,
+    power: elite ? power + 14 : power,
+    period,
+    hit: -10,
+    attack: -10,
+    phase: rand() * 6.28,
+    walk: 0,
+    ready: rand() * 0.55,
   }
-  return units
+}
+function reinforce(r, b) {
+  // Each tower deals all four classes before repeating one.
+  const pool = r.wave.rewards[b.stage]
+  if (!pool.length) pool.push(...Object.keys(stats))
+  const [kind] = pool.splice(Math.floor(r.random() * pool.length), 1)
+  const unit = soldier(b.id, kind, b.units.length, r.random)
+  b.units.push(unit)
+  r.wave.units.push(unit)
 }
 export function create(names, random = Math.random) {
   if (!names.length) throw Error('Нужен хотя бы один генерал')
@@ -51,6 +60,7 @@ export function create(names, random = Math.random) {
     change: 0,
     changed: -10,
   }))
+  for (const b of balls) b.units = formation.map((kind, i) => soldier(b.id, kind, i, random))
   return {
     balls,
     random,
@@ -58,7 +68,8 @@ export function create(names, random = Math.random) {
     finish: [],
     ranking: [...balls],
     wave: {
-      units: balls.flatMap((b) => squad(b.id, random)),
+      units: balls.flatMap((b) => b.units),
+      rewards: defenses.map(() => []),
       t: 0,
       shots: [],
       effects: [],
@@ -101,8 +112,7 @@ function resolve(r, s) {
     return
   }
   impact(w, s.x, s.row, 'blast')
-  for (let i = s.row * 6; i < s.row * 6 + 6; i++) {
-    const u = w.units[i]
+  for (const u of r.balls[s.row].units) {
     if (u.hp <= 0) continue
     const d = Math.abs(u.x - s.x)
     if (d > 93) continue
@@ -113,7 +123,7 @@ function resolve(r, s) {
 }
 function fire(r, gun, b, origin) {
   const w = r.wave
-  const live = w.units.slice(b.id * 6, b.id * 6 + 6).filter((u) => u.hp > 0)
+  const live = b.units.filter((u) => u.hp > 0)
   const aim = live[Math.floor(r.random() * live.length)]
   const flight = 0.68 + r.random() * 0.32
   const travel = aim.moving ? Math.min(aim.x - aim.target, aim.speed * flight * (b.boost ? 1.36 : 1)) : 0
@@ -136,6 +146,7 @@ function score(r) {
     b.pending = 0
     if (!b.hp) {
       impact(w, obstacle.x, b.id, 'blast')
+      if (obstacle.tower) reinforce(r, b)
       b.stage++
       b.hp = defenses[b.stage]?.hp ?? 0
     }
@@ -187,8 +198,7 @@ export function advance(r, dt = step) {
     b.boost = t < b.until
     let alive = false
     const targetX = gate(b)
-    for (let j = b.id * 6; j < b.id * 6 + 6; j++) {
-      const u = w.units[j]
+    for (const u of b.units) {
       if (!u.hp) {
         if (t - u.fell < 1.6) continue
         Object.assign(u, { hp: u.max, x: 954 + random() * 12, hit: -10, attack: -10, fell: null })
