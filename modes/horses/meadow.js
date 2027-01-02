@@ -267,7 +267,11 @@ export function meadow(canvas, race) {
   const head = left + area * (0.39 + 0.34 * Math.min(1, lead / 34))
   const trackX = (meters) => head + (meters - lead) * zoom
   const point = (b) => [trackX(b.s), top + (b.id + 0.5) * lane + (scale * 78 + caption) / 2]
-  const scroll = lead * 8
+  // Anchor the repeated track details to the same metres as the runners and flags.
+  const firstX = (span) => trackX(0) - Math.ceil(trackX(0) / span) * span
+  const markSpan = 2 * zoom
+  const ropeSpan = 5 * zoom
+  const railSpan = 2.5 * zoom
   landscape(c, w, top, p)
   vignette(c, left, w, top, p)
   const rect = (x, y, a, b, color) => {
@@ -280,11 +284,10 @@ export function meadow(canvas, race) {
     const y = top + i * lane
     rect(0, y, w, lane, i % 2 ? '#e6ad68' : '#f4c27e')
     rect(0, y, w, Math.min(3, lane * 0.08), '#a15e4880')
-    for (let n = -1; n < w / 58 + 1; n++) {
-      const x = n * 58 - (scroll % 58)
+    for (let x = firstX(markSpan); x < w; x += markSpan) {
       rect(x, y + lane * 0.76, 12, 2, '#ac634c42')
-      rect(x + 22, y + lane * 0.38, 6, 2, '#fff6baa0')
-      rect(x + 8, y + 1, 30, 1, '#ffecbd')
+      rect(x + markSpan * 0.38, y + lane * 0.38, 6, 2, '#fff6baa0')
+      rect(x + markSpan * 0.14, y + 1, markSpan * 0.5, 1, '#ffecbd')
     }
   }
   // The ropes travel with the ground. Keep only the stripe on very narrow lanes.
@@ -294,20 +297,20 @@ export function meadow(canvas, race) {
       rect(0, y, w, Math.min(1, lane * 0.06), '#fff4cf')
       continue
     }
-    const span = 148
     c.save()
-    c.translate(-(scroll % span), y)
+    c.translate(firstX(ropeSpan), y)
     c.scale(1, divider)
     c.beginPath()
     c.moveTo(0, -4)
-    for (let x = 0; x < w + span; x += span) c.quadraticCurveTo(x + span / 2, 6, x + span, -4)
+    for (let x = 0; x < w + ropeSpan; x += ropeSpan)
+      c.quadraticCurveTo(x + ropeSpan / 2, 6, x + ropeSpan, -4)
     c.lineWidth = 4
     c.strokeStyle = '#915332'
     c.stroke()
     c.lineWidth = 2.5
     c.strokeStyle = '#fff5d5'
     c.stroke()
-    for (let x = 0; x < w + span; x += span) {
+    for (let x = 0; x < w + ropeSpan; x += ropeSpan) {
       rect(x - 3, 5, 14, 3, '#83492955')
       rect(x - 3, -8, 6, 15, '#80432c')
       rect(x - 2, -8, 3, 14, '#c9854c')
@@ -319,7 +322,7 @@ export function meadow(canvas, race) {
   for (const y of [top - 15, bottom + 1]) {
     rect(0, y + 3, w, 5, '#845439')
     rect(0, y + 2, w, 3, '#fff5cd')
-    for (let x = -scroll % 68; x < w; x += 68) {
+    for (let x = firstX(railSpan); x < w; x += railSpan) {
       rect(x, y - 4, 9, 18, '#995433')
       rect(x, y - 5, 6, 16, '#fff3cb')
     }
