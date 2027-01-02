@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { create, advance, step, defenses, keep, castleX } from './engine.js'
 assert.throws(() => create([]))
-assert.deepEqual(defenses.map((d) => d.x), [710, 570, 430])
+assert.deepEqual(defenses.map((d) => d.x), [1980, 1680, 1380, 1080, 780, 480])
 const route = defenses.reduce((sum, d) => sum + d.hp, 0)
 let sawLeadChange = false
 function run(n, seed = 123) {
@@ -12,12 +12,14 @@ function run(n, seed = 123) {
   const w = r.wave
   assert.equal(w.units.length, n * 6)
   assert.equal(w.total, n * keep)
+  const scroll = r.balls.map((b) => b.scroll)
   let leader,
     events = new Set()
   for (let tick = 0; !r.finish.length; tick++) {
     assert(tick < 180 / step)
     advance(r)
     if (!tick) assert(w.units.every((u) => u.moving))
+    if (tick === 190) assert(w.queen.fire > 0 && w.damage === 0)
     if (tick === 600) assert(r.balls.every((b) => b.damage > 0))
     if (w.t > 10 && leader !== r.ranking[0]) {
       if (n === 4 && leader) sawLeadChange = true
@@ -27,6 +29,10 @@ function run(n, seed = 123) {
       if (r.balls.some((b) => b.boost)) events.add('rally')
       for (const s of w.shots) events.add(s.arrow ? 'arrow' : s.origin ? 'tower' : 'queen')
       const castleDamage = r.balls.reduce((sum, b) => {
+        assert(b.scroll <= scroll[b.id] && b.scroll >= 0)
+        scroll[b.id] = b.scroll
+        if (b.stage < defenses.length && b.hp < defenses[b.stage].hp)
+          assert(defenses[b.stage].x - b.scroll > castleX)
         assert.equal(b.units.length, 6 + b.stage)
         const line = b.units.slice().sort((a, b) => a.offset - b.offset)
         const priority = (u) => (u.kind === 'bow' ? 2 : 0) + (u.elite ? 0 : 1)
@@ -49,8 +55,8 @@ function run(n, seed = 123) {
   }
   assert.equal(r.finish.length, n)
   assert.equal(w.damage, w.total)
-  assert(r.balls.every((b) => b.stage === defenses.length))
-  assert.equal(w.units.length, 9 * n)
+  assert(r.balls.some((b) => b.stage === defenses.length && b.scroll === 0))
+  assert.equal(w.units.length, r.balls.reduce((sum, b) => sum + 6 + b.stage, 0))
   for (const b of r.balls) {
     for (const u of b.units.slice(6)) {
       const base = b.units.find((v) => v.kind === u.kind)
@@ -60,13 +66,16 @@ function run(n, seed = 123) {
     }
   }
   if (n === 4) {
-    for (let i = 6; i < 9; i++) assert.equal(new Set(r.balls.map(b => b.units[i].kind)).size, 4)
+    for (let i = 6; i < 6 + defenses.length; i++) assert.equal(new Set(r.balls.map(b => b.units[i].kind)).size, 4)
   }
   assert.equal(w.elapsed, r.time)
   assert.deepEqual(r.finish, r.ranking)
   assert.equal(
     r.finish.reduce((sum, b) => sum + b.damage, 0),
-    w.total + n * route,
+    w.total + r.balls.reduce((sum, b) => {
+      const remaining = b.hp + defenses.slice(b.stage + 1).reduce((hp, d) => hp + d.hp, 0)
+      return sum + route - remaining
+    }, 0),
   )
   if (n === 4) {
     assert.deepEqual(events, new Set(['queen', 'tower', 'arrow', 'rally']))

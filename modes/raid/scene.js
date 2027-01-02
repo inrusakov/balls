@@ -238,6 +238,7 @@ function painter(c) {
   }
   function fortifications(b, y, size, t) {
     for (const [i, d] of defenses.entries()) {
+      if (i > b.stage || d.x - b.scroll > 1050) continue
       c.save()
       c.translate(d.x - 24, y)
       c.scale(1, size)
@@ -250,7 +251,10 @@ function painter(c) {
         rect(-27, -h - 2, 54, 5, gold)
         for (const x of [-24, -5, 14]) rect(x, -h - 10, 10, 8, '#d6c6b7')
         poly([-10,-47,10,-47,10,-17,0,-9,-10,-17], red)
-        poly([0,-40,6,-31,0,-22,-6,-31], gold, 1)
+        c.font = 'bold 17px sans-serif'
+        c.textAlign = 'center'
+        c.fillStyle = '#ffea98'
+        c.fillText(String(i + 1), 0, -23)
         if (i === b.stage) {
           const top = -95
           rect(-26, top, 52, 8, ink)
@@ -389,8 +393,11 @@ export function render(canvas, r, barkAge = Infinity) {
   const scale = Math.min(1.12, gap / 118)
   const visible = (id) => id >= start && id < start + rows.length
   if (valley.naturalWidth) {
-    const view = Math.min(valley.naturalWidth, (valley.naturalHeight * 1200) / h)
-    c.drawImage(valley, (valley.naturalWidth - view) * 0.79, 0, view, valley.naturalHeight, 0, 0, 1200, h)
+    const view = Math.min(valley.naturalWidth * 0.9, (valley.naturalHeight * 1200) / h)
+    const remaining = r.balls.reduce((sum, b) => sum + b.scroll, 0) / count
+    const pan = Math.min(valley.naturalWidth - view, view * 0.1)
+    c.drawImage(valley, valley.naturalWidth - view - pan * (1 - remaining / (defenses[0].x - castleX)),
+      0, view, valley.naturalHeight, 0, 0, 1200, h)
   } else {
     c.fillStyle = '#ffba80'
     c.fillRect(0, 0, 1200, h)
@@ -415,7 +422,7 @@ export function render(canvas, r, barkAge = Infinity) {
   c.restore()
   const g = w.queen
   const [gx, gy] = gunBase(null, g.row, h, lane, scale)
-  const angle = visible(g.row) ? Math.atan2(lane(g.row) - gy - 320, g.target - gx) : -0.34
+  const angle = visible(g.row) ? Math.atan2(lane(g.row) - gy - 320, g.target - r.balls[g.row].scroll - gx) : -0.34
   cannon(g, gx, gy, angle, t, castleScale)
   c.restore()
   if (collapse)
@@ -428,19 +435,32 @@ export function render(canvas, r, barkAge = Infinity) {
   for (const b of rows) {
     const y = lane(b.id),
       dye = color(b.id)
-    stroke([castleX + 16, y + 4, 1180, y + 4], dye, 2)
+    c.save()
+    c.beginPath()
+    c.rect(castleX, 0, 980 - castleX, h)
+    c.clip()
+    c.translate(-b.scroll, 0)
+    const left = castleX + b.scroll
+    stroke([left, y + 4, left + 680, y + 4], dye, 2)
+    for (let x = left - left % 75; x < left + 680; x += 75) {
+      stroke([x, y + 4, x + 23, y + 4], '#fff0bd', 3)
+      stroke([x + 30, y - 5, x + 42, y - 5], '#61392b88', 3)
+      stroke([x + 58, y - 10, x + 63, y - 10], '#ffe18c', 2)
+    }
     fortifications(b, y, scale, t)
     const units = b.units.slice().sort((a, b) => b.x - a.x)
     for (const u of units) soldier(u, w, lane, scale, b)
+    c.restore()
   }
   for (const s of w.shots) {
     if (!visible(s.row)) continue
     const p = clamp((t - s.start) / (s.end - s.start))
+    const scroll = r.balls[s.row].scroll
     const [x0, y0] = s.arrow
-      ? [s.from, lane(s.row) - 35 * scale]
-      : gunBase(s.origin, s.row, h, lane, scale)
+      ? [s.from - scroll, lane(s.row) - 35 * scale]
+      : gunBase(s.origin && s.origin - scroll, s.row, h, lane, scale)
     const y1 = lane(s.row) - scale * (s.arrow ? 41 : 10)
-    const pos = (q) => [x0 + (s.x - x0) * q, y0 + (y1 - y0) * q - 4 * q * (1 - q) * (s.arrow ? 100 : 80)]
+    const pos = (q) => [x0 + (s.x - scroll - x0) * q, y0 + (y1 - y0) * q - 4 * q * (1 - q) * (s.arrow ? 100 : 80)]
     const [x, y] = pos(p)
     if (s.arrow) {
       stroke([...pos(p - 0.07), x, y], ink, 3)
@@ -457,7 +477,7 @@ export function render(canvas, r, barkAge = Infinity) {
       blast = e.kind === 'blast'
     c.save()
     c.translate(
-      e.x,
+      e.x - (e.row === -1 ? 0 : r.balls[e.row].scroll),
       (e.row === -1 ? floor(Math.round((e.x - 60) / 77)) : lane(e.row)) - (blast ? 10 : 43) * scale,
     )
     c.scale(scale, scale)

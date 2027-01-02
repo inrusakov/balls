@@ -1,6 +1,6 @@
 export const step = 1 / 60
 export const keep = 2900
-export const defenses = [710, 570, 430].map((x) => ({ x, hp: 540 }))
+export const defenses = [1980, 1680, 1380, 1080, 780, 480].map((x) => ({ x, hp: 540 }))
 export const castleX = 300
 export const color = (id) => `hsl(${(195 + id * 137.508) % 360} 82% 55%)`
 const stats = {
@@ -18,7 +18,7 @@ function soldier(row, kind, i, rand, spawnX) {
     kind,
     row,
     elite,
-    x: spawnX ?? (785 + i * 38 + rand() * 9),
+    x: spawnX ?? (defenses[0].x + 270 + i * 38 + rand() * 9),
     long: i === 3,
     offset: i * 37,
     speed: speed * (0.92 + rand() * 0.16),
@@ -57,6 +57,7 @@ export function create(names, random = Math.random) {
     cooldown: 3 + random() * 9,
     until: 0,
     stage: 0,
+    scroll: defenses[0].x - castleX,
     hp: defenses[0].hp,
     gun: { fire: -10, next: 2 + random() * 4 },
     rank: id + 1,
@@ -205,10 +206,11 @@ export function advance(r, dt = step) {
     b.boost = t < b.until
     let alive = false
     const targetX = gate(b)
+    let march = 0
     for (const u of b.units) {
       if (!u.hp) {
         if (t - u.fell < 1.6) continue
-        Object.assign(u, { hp: u.max, x: 954 + random() * 12, hit: -10, attack: -10, fell: null })
+        Object.assign(u, { hp: u.max, x: b.scroll + 954 + random() * 12, hit: -10, attack: -10, fell: null })
       }
       alive = true
       const target = targetX + 35 + u.offset + (u.kind === 'bow' ? 12 : 0)
@@ -216,6 +218,7 @@ export function advance(r, dt = step) {
       u.moving = u.x > target
       if (u.moving) {
         const delta = Math.min(u.x - target, dt * u.speed * (b.boost ? 1.36 : 1))
+        march = Math.max(march, delta)
         u.x -= delta
         u.walk += delta / 9
         u.ready = t + 0.16 + u.phase * 0.06
@@ -228,8 +231,10 @@ export function advance(r, dt = step) {
       }
     }
     if (!alive) continue
+    // Follow this army until the tower is in fighting position. The last stretch is on foot.
+    b.scroll = Math.max(0, targetX - defenses.at(-1).x, b.scroll - Math.min(march, dt * 92 * (b.boost ? 1.36 : 1)))
     eligible.push(b)
-    if (defenses[b.stage] && t >= b.gun.next) fire(r, b.gun, b, targetX)
+    if (defenses[b.stage] && targetX - b.scroll >= castleX + 60 && t >= b.gun.next) fire(r, b.gun, b, targetX)
   }
   if (t >= w.queen.next && eligible.length) {
     const leader = r.ranking[0]
