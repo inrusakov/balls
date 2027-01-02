@@ -78,18 +78,26 @@ for (const n of [1, 2, 4, 12, 60]) run(n)
 assert.deepEqual(run(4), run(4))
 assert.notDeepEqual(run(4), run(4, 456))
 assert(sawLeadChange, 'Expected a lead change across the four-player simulations')
-// A depleted squad and a full one have equal chances. Ignore rows with no living units.
-const targets = [0, 0, 0, 0]
-for (let i = 0; i < 300; i++) {
-  const r = create(['A', 'B', 'C', 'D'], () => 0.5)
-  for (const u of r.wave.units.slice(1, 12)) Object.assign(u, { hp: 0, fell: 0 })
-  r.wave.queen.next = 0
-  r.random = () => (i + 0.5) / 300
-  advance(r)
-  targets[r.wave.queen.row]++
-  assert(r.wave.queen.next - r.time < 5.51)
+// Sample the full targeting interval with one depleted and one empty row.
+function targets(leader, samples) {
+  const counts = [0, 0, 0, 0]
+  for (let i = 0; i < samples; i++) {
+    const r = create(['A', 'B', 'C', 'D'], () => 0.5)
+    for (const u of r.wave.units.slice(1, 12)) Object.assign(u, { hp: 0, fell: 0 })
+    if (leader != null) r.balls[leader].damage = 10
+    r.ranking.sort((a, b) => b.damage - a.damage)
+    r.wave.queen.next = 0
+    r.random = () => (i + 0.5) / samples
+    advance(r)
+    counts[r.wave.queen.row]++
+    const reload = r.wave.queen.next - r.time
+    assert(reload >= 2.2 && reload <= 4.4)
+  }
+  return counts
 }
-assert.deepEqual(targets, [100, 0, 100, 100])
+assert.deepEqual(targets(2, 325), [100, 0, 125, 100])
+assert.deepEqual(targets(1, 300), [100, 0, 100, 100])
+assert.deepEqual(targets(null, 300), [100, 0, 100, 100])
 
 // Overkill on the last simultaneous hit must not inflate the scoreboard.
 const tie = create(['А', 'Б'], () => 0.5)

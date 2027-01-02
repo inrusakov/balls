@@ -1,7 +1,7 @@
 export const step = 1 / 60
-export const keep = 2650
+export const keep = 2900
 export const defenses = [710, 640, 570, 500, 430].map((x, i) => ({
-  x, tower: i % 2 === 0, hp: i % 2 === 0 ? 490 : 155,
+  x, tower: i % 2 === 0, hp: i % 2 === 0 ? 540 : 155,
 }))
 const castleX = 350
 export const color = (id) => `hsl(${(195 + id * 137.508) % 360} 82% 55%)`
@@ -134,7 +134,7 @@ function fire(r, gun, b, origin) {
   const travel = aim.moving ? Math.min(aim.x - aim.target, aim.speed * flight * (b.boost ? 1.36 : 1)) : 0
   const x = Math.max(gate(b) + 15, aim.x - travel + (r.random() - 0.5) * 80)
   gun.fire = w.t
-  gun.next = w.t + (origin ? 5 + r.random() * 3 : 2.7 + r.random() * 2.8)
+  gun.next = w.t + (origin ? 5 + r.random() * 3 : 2.2 + r.random() * 2.2)
   gun.target = x
   gun.row = b.id
   w.shots.push({ origin, x, row: b.id, start: w.t, end: w.t + flight })
@@ -230,8 +230,10 @@ export function advance(r, dt = step) {
     if (defenses[b.stage]?.tower && t >= b.gun.next) fire(r, b.gun, b, targetX)
   }
   if (t >= w.queen.next && eligible.length) {
-    // Pick an army first so a depleted row has the same chance as a full one.
-    fire(r, w.queen, eligible[Math.floor(random() * eligible.length)], null)
+    const leader = r.ranking[0]
+    const bonus = best > (r.ranking[1]?.damage ?? 0) && eligible.includes(leader) ? 0.25 : 0
+    const roll = random() * (eligible.length + bonus)
+    fire(r, w.queen, eligible[Math.floor(roll)] ?? leader, null)
   }
 
   for (const shot of w.shots) if (t >= shot.end) resolve(r, shot)
