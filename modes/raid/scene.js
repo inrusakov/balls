@@ -1,4 +1,4 @@
-import { color, wall, keep } from './engine.js'
+import { color } from './engine.js'
 const queen = new Image()
 queen.src = new URL('./queen.webp', import.meta.url).href
 const valley = new Image()
@@ -147,9 +147,9 @@ function painter(c) {
       rect(244, py, 94, 12, '#342b36')
       for (let j = 0; j < 5; j++) oval(251 + j * 19, py + 5, 2.7, 2.7, gold)
     }
-    if (w.b.damage > wall * 0.32)
+    if (w.damage > w.wall * 0.32)
       stroke([264, gateY + 10, 282, gateY + 43, 276, gateY + 59, 303, gateY + 90], ink, 5)
-    if (w.b.damage > wall * 0.6)
+    if (w.damage > w.wall * 0.6)
       stroke([335, base - 87, 300, base - 91, 288, base - 72, 261, base - 48], ink, 6)
     c.restore()
     if (fallen)
@@ -160,8 +160,8 @@ function painter(c) {
           j % 2 ? '#786172' : '#b17f52',
         )
       }
-    if (w.b.damage > wall)
-      for (let i = 0; i < Math.ceil((w.b.damage - wall) / 90); i++) {
+    if (w.damage > w.wall)
+      for (let i = 0; i < Math.ceil((5 * (w.damage - w.wall)) / (w.total - w.wall)); i++) {
         const x = 20 + i * 43,
           yy = terrace + 12
         for (let j = 0; j < 6; j++) {
@@ -190,10 +190,10 @@ function painter(c) {
   function gunBase(i, h, floor) {
     return i ? [299, floor(0) - 117] : [203, h * 0.51 - 34]
   }
-  function cannon(g, i, t, h, floor) {
+  function cannon(g, i, t, h, floor, lane) {
     const [x, y] = gunBase(i, h, floor)
     const age = t - g.fire
-    const ang = g.target ? Math.atan2(floor(g.row) - y - 320, g.target - x) : -0.34
+    const ang = g.target ? Math.atan2(lane(g.row) - y - 320, g.target - x) : -0.34
     c.save()
     c.translate(x, y)
     c.rotate(ang)
@@ -214,12 +214,12 @@ function painter(c) {
       )
     oval(x, y + 14, 5, 5, gold)
   }
-  function soldier(u, w, floor, scale) {
+  function soldier(u, w, floor, scale, b) {
     const t = w.t,
       chief = u.kind === 'general',
       bow = u.kind === 'bow',
-      dye = color(w.b.id)
-    const walking = u.moving && !w.b.elapsed,
+      dye = color(b.id)
+    const walking = u.moving && !w.elapsed,
       phase = walking ? Math.sin(u.walk) : 0
     const strike = Math.max(0, Math.sin(Math.PI * clamp((t - u.attack) / 0.46)))
     const dead = u.fell == null ? 0 : clamp((t - u.fell) / 0.58)
@@ -235,7 +235,7 @@ function painter(c) {
       c.translate(49 * dead, -Math.sin(dead * Math.PI) * 42)
       c.rotate(dead * 1.52)
     }
-    if (w.boost) oval(0, -29, 26, 38, '#ffda4b46')
+    if (b.boost) oval(0, -29, 26, 38, '#ffda4b46')
     const bob = 2 * Math.abs(phase) + Math.sin(t * 5 + u.phase) * 1.1
     const hip = -24 + bob,
       shoulder = -44 + bob
@@ -323,10 +323,19 @@ export function render(canvas, r) {
   c.lineCap = c.lineJoin = 'round'
   const { castle, oval, stroke, cannon, gunBase, soldier } = painter(c)
   const w = r.wave,
-    t = w.t,
-    b = w.b
+    t = w.t
   const floor = (i) => h * (0.69 + i * 0.107)
-  const scale = Math.min(1.45, h / 695)
+  const count = r.balls.length
+  const capacity = h > 1100 ? 6 : 4
+  const pages = Math.ceil(count / capacity)
+  const size = Math.ceil(count / pages)
+  const start = (Math.floor((w.elapsed ?? t) / 6) % pages) * size
+  const rows = r.balls.slice(start, start + size)
+  const gap = (h * 0.46) / Math.max(3, rows.length)
+  const lane = (id) =>
+    h * 0.94 - gap * (rows.length - 1 - (id - start)) - (3 - Math.min(3, rows.length)) * gap * 0.5
+  const scale = Math.min(1.12, gap / 106)
+  const visible = (id) => id >= start && id < start + rows.length
   if (valley.naturalWidth) {
     const view = Math.min(valley.naturalWidth, (valley.naturalHeight * 1200) / h)
     c.drawImage(valley, (valley.naturalWidth - view) * 0.79, 0, view, valley.naturalHeight, 0, 0, 1200, h)
@@ -340,7 +349,7 @@ export function render(canvas, r) {
     stroke([x, y, x + 6, y - 3], '#ffe497bf', 3)
   }
   c.save()
-  const collapse = b.taken ? clamp((t - b.elapsed) / 0.88) : 0
+  const collapse = w.elapsed != null ? clamp((t - w.elapsed) / 0.88) : 0
   if (collapse) {
     c.beginPath()
     c.rect(-20, 0, 500, h * 0.94)
@@ -348,7 +357,7 @@ export function render(canvas, r) {
     c.translate(9 * Math.sin(52 * t) * (1 - collapse), h * 0.88 * collapse ** 2)
   }
   castle(w, h, floor)
-  w.guns.forEach((g, i) => cannon(g, i, t, h, floor))
+  w.guns.forEach((g, i) => cannon(visible(g.row) ? g : { fire: -10 }, i, t, h, floor, lane))
   c.restore()
   if (collapse)
     for (let j = 0; j < 56; j++) {
@@ -357,14 +366,18 @@ export function render(canvas, r) {
       oval(x, y, 18 * collapse, 12 * collapse, j % 2 ? '#766479' : '#b89c9a', 2)
       if (collapse < 1) oval(x, y - 100 * collapse, 40 * collapse, 55 * collapse, '#d7ad9250')
     }
-  for (let i = 0; i < 3; i++) {
-    const units = w.units.filter((u) => u.row === i).sort((a, b) => b.x - a.x)
-    for (const u of units) soldier(u, w, floor, scale)
+  for (const b of rows) {
+    const y = lane(b.id),
+      dye = color(b.id)
+    stroke([366, y + 4, 1180, y + 4], dye, 2)
+    const units = w.units.slice(b.id * 6, b.id * 6 + 6).sort((a, b) => b.x - a.x)
+    for (const u of units) soldier(u, w, lane, scale, b)
   }
   for (const s of w.shots) {
+    if (!visible(s.row)) continue
     const p = clamp((t - s.start) / (s.end - s.start))
-    const [x0, y0] = s.arrow ? [s.from, floor(s.row) - 35 * scale] : gunBase(s.gun, h, floor)
-    const y1 = floor(s.row) - scale * (s.arrow ? 41 : 10)
+    const [x0, y0] = s.arrow ? [s.from, lane(s.row) - 35 * scale] : gunBase(s.gun, h, floor)
+    const y1 = lane(s.row) - scale * (s.arrow ? 41 : 10)
     const pos = (q) => [x0 + (s.x - x0) * q, y0 + (y1 - y0) * q - 4 * q * (1 - q) * (s.arrow ? 100 : 80)]
     const [x, y] = pos(p)
     if (s.arrow) {
@@ -377,10 +390,14 @@ export function render(canvas, r) {
     }
   }
   for (const e of w.effects) {
+    if (e.row !== -1 && !visible(e.row)) continue
     const age = t - e.t,
       blast = e.kind === 'blast'
     c.save()
-    c.translate(e.x, floor(e.row) - (blast ? 10 : 43) * scale)
+    c.translate(
+      e.x,
+      (e.row === -1 ? floor(Math.round((e.x - 60) / 77)) : lane(e.row)) - (blast ? 10 : 43) * scale,
+    )
     c.scale(scale, scale)
     c.globalAlpha = clamp(1 - age * 1.25)
     for (let j = 0; j < (blast ? 13 : 5); j++) {
@@ -396,6 +413,35 @@ export function render(canvas, r) {
       oval(0, -10, radius, radius, '#ff7b26')
       oval(0, -10, radius * 0.68, radius * 0.68, '#fff5b4')
     }
+    c.restore()
+  }
+
+  // Keep the formation in place while ranks change. Bars compare damage to the leader.
+  for (const b of rows) {
+    const y = lane(b.id),
+      dye = color(b.id),
+      k = Math.min(1.65, gap / 72)
+    c.save()
+    c.translate(1184, y - 5)
+    c.scale(k, k)
+    c.fillStyle = '#21192cef'
+    c.beginPath()
+    c.roundRect(-244, -59, 244, 59, 12)
+    c.fill()
+    c.strokeStyle = b.boost ? '#ffcd56' : dye
+    c.lineWidth = b.boost ? 4 : 2
+    c.stroke()
+    c.fillStyle = '#514354'
+    c.fillRect(-228, -13, 212, 5)
+    c.fillStyle = dye
+    c.fillRect(-228, -13, (212 * b.damage) / Math.max(1, r.ranking[0].damage), 5)
+    c.font = 'bold 24px sans-serif'
+    c.fillText(w.damage ? String(b.rank) : '–', -232, -25, 30)
+    c.fillStyle = '#fff'
+    c.fillText(b.name, -196, -25, 110)
+    c.textAlign = 'right'
+    c.fillStyle = b.boost ? '#ffd366' : '#fff'
+    c.fillText((b.boost ? '⚡' : '') + b.damage, -12, -25, 72)
     c.restore()
   }
 }
