@@ -151,7 +151,7 @@ export function draw(canvas, r) {
     h = canvas.clientHeight
   if (!w || !h) return
   const c = canvas.getContext('2d'),
-    dpr = Math.min(2, devicePixelRatio, Math.sqrt(3200000 / (w * h)))
+    dpr = Math.min(2, devicePixelRatio * (canvas.currentCSSZoom || 1), Math.sqrt(3200000 / (w * h)))
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)

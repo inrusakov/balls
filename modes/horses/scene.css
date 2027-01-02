@@ -78,6 +78,9 @@
     height: 32px;
   }
 }
+.horses.running #sky {
+  display: none;
+}
 .horses.running #shade {
   background: none;
 }

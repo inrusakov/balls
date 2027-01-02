@@ -672,11 +672,14 @@ export function view(canvas, map) {
     shot.style.transform = `translate(${x - dx * (1 - u)}px,${y - dy * (1 - u) - 55 * Math.sin(u * Math.PI)}px) rotate(${Math.atan2(dy, dx)}rad) scale(${e.hit ? 1 + (age - 0.9) * 3 : 0.5 + u * 0.5})`
   }
   let dock = 0,
+    ui = 1,
     mobile
   function resize() {
     const w = innerWidth,
       h = innerHeight
-    dock = parseFloat(getComputedStyle(document.body).getPropertyValue('--dock')) || 0
+    const style = getComputedStyle(document.body)
+    ui = Number(style.getPropertyValue('--screen-scale')) || 1
+    dock = parseFloat(style.getPropertyValue('--dock')) * ui || 0
     mobile = w <= 720 || (w <= 780 && !!document.getElementById('actions'))
     renderer.setPixelRatio(Math.min(1.6, devicePixelRatio, Math.sqrt(3000000 / (w * h))))
     renderer.setSize(w, h, false)
@@ -700,7 +703,7 @@ export function view(canvas, map) {
     const bottom = mobile
       ? h * (document.getElementById('actions')?.hidden === false ? 0.34 : 0.29) + 8
       : dock
-    const top = Math.min(h * 0.25, mobile ? 106 : dock ? 58 : 124)
+    const top = Math.min(h * 0.25, mobile ? 106 : dock ? 58 * ui : 124)
     const focal = h / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))
     const bounds = new T.Box3()
     for (const b of active) bounds.expandByPoint(marbles[b.id].ball.position)
@@ -895,14 +898,14 @@ export function view(canvas, map) {
       blocked.push(document.querySelector('#head').getBoundingClientRect())
     for (const { label, stem, x, y, size, width } of points) {
       const preferred = x - width / 2
-      const anchor = y - size - 10
+      const anchor = y - size - 10 * ui
       let left = preferred,
         bottom = anchor,
         best = Infinity
       // Search above the marble, moving sideways when a nearby name or ball is in the way.
-      for (let lift = 0; lift < best && anchor - lift >= 24; lift += 26) {
+      for (let lift = 0; lift < best && anchor - lift >= 24 * ui; lift += 26 * ui) {
         const row = anchor - lift
-        const occupied = blocked.filter((r) => r.bottom > row - 25 && r.top < row + 3)
+        const occupied = blocked.filter((r) => r.bottom > row - 25 * ui && r.top < row + 3)
         occupied.sort((a, b) => a.left - b.left)
         let start = limit
         for (let i = 0; i <= occupied.length; i++) {
@@ -919,8 +922,8 @@ export function view(canvas, map) {
           if (i < occupied.length) start = Math.max(start, occupied[i].right + 4)
         }
       }
-      blocked.push({ left, right: left + width, top: bottom - 22, bottom })
-      label.style.transform = `translate(${Math.round(left)}px,${Math.round(bottom) - 22}px)`
+      blocked.push({ left, right: left + width, top: bottom - 22 * ui, bottom })
+      label.style.transform = `translate(${Math.round(left)}px,${Math.round(bottom) - 22 * ui}px)`
       const dx = x - left - width / 2,
         dy = y - bottom
       stem.style.height = Math.max(2, Math.hypot(dx, dy) - size - 2) + 'px'

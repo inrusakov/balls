@@ -1,5 +1,5 @@
-.evolution.running {
-  background: #031328 url('./ocean.webp') center / 100% 100% no-repeat;
+.evolution.running #pond {
+  background: #031328 url('./ocean.webp') center / cover no-repeat;
 }
 .evolution.running :is(#sky, #cosmos, #world, #planet, .comet, .labels, .shot, #shade) {
   display: none;

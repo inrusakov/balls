@@ -126,41 +126,6 @@
 .raid.running #live {
   background: #201729f5;
 }
-@media (min-width: 781px) {
-  body.raid.running #live {
-    top: auto;
-    bottom: 9px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(1090px, 96vw);
-    height: 120px;
-    display: grid;
-    grid-template-columns: 145px 1fr 145px;
-    grid-template-rows: 1fr 1fr;
-    gap: 4px 10px;
-    padding: 12px;
-  }
-  body.raid.running #live #ranking {
-    grid-area: 1/2/3/3;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    max-height: 92px;
-    overflow: auto;
-    gap: 4px;
-  }
-  body.raid.running #live #stop {
-    grid-area: 1/3/3/4;
-    margin: auto;
-  }
-  body.raid.running #live #section {
-    grid-area: 2/1/3/2;
-    margin: 0;
-  }
-  body.raid.running #live #timer {
-    grid-area: 1/1/2/2;
-    margin: 0;
-  }
-}
 @media (max-width: 780px) {
   #siege {
     bottom: 27dvh;

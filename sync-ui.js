@@ -2,7 +2,7 @@
 import { modeIds } from './profiles.js'
 import { readFileSync, writeFileSync } from 'node:fs'
 for (const mode of modeIds) {
-  for (const file of ['player.js', 'base.css', ...(['horses', 'raid'].includes(mode) ? [] : ['vote.js'])]) {
+  for (const file of ['player.js', 'base.css', 'hud.css', ...(['horses', 'raid'].includes(mode) ? [] : ['vote.js'])]) {
     const path = `modes/${mode}/${file}`
     const source = readFileSync(file === 'vote.js' ? 'online/vote.js' : file)
     if (process.argv.includes('--check')) {

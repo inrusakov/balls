@@ -240,7 +240,7 @@ export function meadow(canvas, race) {
   const c = canvas.getContext('2d')
   const w = canvas.clientWidth,
     h = canvas.clientHeight
-  const dpr = Math.min(2, devicePixelRatio, Math.sqrt(3200000 / (w * h)))
+  const dpr = Math.min(2, devicePixelRatio * (canvas.currentCSSZoom || 1), Math.sqrt(3200000 / (w * h)))
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)

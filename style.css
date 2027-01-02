@@ -147,6 +147,16 @@ main {
   background: #b9371e;
 }
 
+@media (min-width: 781px) {
+  main:has(#modes) {
+    padding-block: 84px 18px;
+  }
+  .mode {
+    min-height: clamp(100px, min(25cqw, calc(18svh / var(--screen-scale, 1) - 25px)), 168px);
+    padding-block: 6px;
+    gap: 2px;
+  }
+}
 @media (max-width: 780px) {
   body:not(.running) header {
     padding: 14px 16px;

@@ -127,7 +127,14 @@ export function mount(modes) {
     .filter(Boolean)
   setup(supplied.length >= 2 ? supplied : ['Алексей', 'Даша', 'Максим', 'Соня'])
   choose(mode)
+  // Keep the same logical playing field on a 1080p monitor and a 4K TV.
+  function scaleScreen() {
+    const scale = Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080))
+    document.body.style.setProperty('--screen-scale', scale)
+  }
+  scaleScreen()
   window.addEventListener('resize', () => {
+    scaleScreen()
     if (playing) mode.resize?.()
     else backdrop?.background()
     render()

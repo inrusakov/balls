@@ -311,7 +311,7 @@ export function render(canvas, r) {
   const width = canvas.clientWidth,
     height = canvas.clientHeight
   if (!width || !height) return
-  const dpr = Math.min(devicePixelRatio, 2, Math.sqrt(3100000 / (width * height)))
+  const dpr = Math.min(devicePixelRatio * (canvas.currentCSSZoom || 1), 2, Math.sqrt(3100000 / (width * height)))
   const W = Math.round(width * dpr),
     H = Math.round(height * dpr)
   if (canvas.width !== W || canvas.height !== H) {

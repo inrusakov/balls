@@ -48,13 +48,33 @@ body.evolution {
   body {
     --dock: 138px;
   }
-  body.running #live {
+  header,
+  main,
+  #live,
+  #countdown,
+  #result,
+  #meadow,
+  #colosseum,
+  #pond,
+  #siege {
+    zoom: var(--screen-scale, 1);
+  }
+  main {
+    min-height: calc(100svh / var(--screen-scale, 1));
+  }
+  #entries {
+    max-height: max(170px, calc(100svh / var(--screen-scale, 1) - 440px));
+  }
+  #order {
+    max-height: calc(40dvh / var(--screen-scale, 1));
+  }
+  body.running #live.panel {
     position: fixed;
     top: auto;
     bottom: 9px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(1090px, 96vw);
+    width: min(1090px, 96%);
     height: 120px;
     max-height: none;
     overflow: visible;
@@ -124,19 +144,26 @@ body.evolution {
     padding: 0 9px;
     scroll-snap-align: start;
   }
-  body.running #live:has(#actions[hidden]) #ranking {
+  /* Standalone games omit #actions. The combined player hides it in local races. */
+  body.running #live:not(:has(#actions:not([hidden]))) #ranking {
     grid-area: 1/2/4/3;
-    max-height: 99px;
+    max-height: 100px;
+    gap: 2px 6px;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   }
-  body.running #live:has(#actions[hidden]) #timer {
+  body.running #live:not(:has(#actions:not([hidden]))) #timer {
     grid-row: 1/3;
   }
-  body.running #live:has(#actions[hidden]) #section {
+  body.running #live:not(:has(#actions:not([hidden]))) #section {
     grid-row: 3;
   }
-  body.running #live:has(#actions[hidden]) #stop {
+  body.running #live:not(:has(#actions:not([hidden]))) #stop {
     grid-row: 1/4;
+  }
+  body.running #live:not(:has(#actions:not([hidden]))) .line {
+    height: 32px;
+    font-size: 13px;
+    gap: 5px;
   }
   body.running #mood {
     position: absolute;
@@ -154,10 +181,10 @@ body.evolution {
   body.evolution.running #pond {
     inset: 0;
     width: 100%;
-    height: calc(100dvh - var(--dock));
+    height: calc(100% - var(--dock));
   }
   body.horses.running #meadow {
-    height: calc(100dvh - var(--dock));
+    height: calc(100% - var(--dock));
   }
   body.running header {
     padding: 10px 14px;
@@ -167,7 +194,7 @@ body.evolution {
     pointer-events: auto;
   }
   body.running #countdown {
-    top: calc((100dvh - var(--dock)) / 2);
+    top: calc((100% - var(--dock)) / 2);
   }
 }
 @media (max-width: 780px) {
