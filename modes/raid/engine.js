@@ -1,9 +1,7 @@
 export const step = 1 / 60
 export const keep = 2900
-export const defenses = [710, 640, 570, 500, 430].map((x, i) => ({
-  x, tower: i % 2 === 0, hp: i % 2 === 0 ? 540 : 155,
-}))
-const castleX = 350
+export const defenses = [710, 570, 430].map((x) => ({ x, hp: 540 }))
+export const castleX = 300
 export const color = (id) => `hsl(${(195 + id * 137.508) % 360} 82% 55%)`
 const stats = {
   guard: [85, 96, 10, 1.15],
@@ -121,7 +119,7 @@ function resolve(r, s) {
     if (u.hp <= 0) continue
     const d = Math.abs(u.x - s.x)
     if (d > 93) continue
-    u.hp = Math.max(0, u.hp - Math.round((1 - d / 128) * (95 + r.random() * 40)))
+    u.hp = Math.max(0, u.hp - Math.round((1 - d / 128) * ((s.origin ? 95 : 105) + r.random() * 40)))
     u.hit = w.t
     if (!u.hp) u.fell = w.t
   }
@@ -129,7 +127,11 @@ function resolve(r, s) {
 function fire(r, gun, b, origin) {
   const w = r.wave
   const live = b.units.filter((u) => u.hp > 0)
-  const aim = live[Math.floor(r.random() * live.length)]
+  // Give the two nearest living fighters an extra quarter-weight each.
+  const front = origin ? 0 : Math.min(2, live.length)
+  if (front) live.sort((a, b) => a.x - b.x)
+  const roll = r.random() * (live.length + front * 0.25)
+  const aim = live[Math.floor(roll)] ?? live[Math.floor((roll - live.length) * 4)]
   const flight = 0.68 + r.random() * 0.32
   const travel = aim.moving ? Math.min(aim.x - aim.target, aim.speed * flight * (b.boost ? 1.36 : 1)) : 0
   const x = Math.max(gate(b) + 15, aim.x - travel + (r.random() - 0.5) * 80)
@@ -151,7 +153,7 @@ function score(r) {
     b.pending = 0
     if (!b.hp) {
       impact(w, obstacle.x, b.id, 'blast')
-      if (obstacle.tower) reinforce(r, b)
+      reinforce(r, b)
       b.stage++
       b.hp = defenses[b.stage]?.hp ?? 0
     }
@@ -227,7 +229,7 @@ export function advance(r, dt = step) {
     }
     if (!alive) continue
     eligible.push(b)
-    if (defenses[b.stage]?.tower && t >= b.gun.next) fire(r, b.gun, b, targetX)
+    if (defenses[b.stage] && t >= b.gun.next) fire(r, b.gun, b, targetX)
   }
   if (t >= w.queen.next && eligible.length) {
     const leader = r.ranking[0]

@@ -1,4 +1,6 @@
-import { color, defenses } from './engine.js'
+import { color, defenses, castleX } from './engine.js'
+const castleScale = castleX / 350
+const castleBase = (h) => h * 0.904 + 22
 const hound = new Image()
 const barking = new Image()
 hound.src = new URL('./hound.png', import.meta.url).href
@@ -99,7 +101,7 @@ function painter(c) {
   }
   function castle(w, h, floor, barkAge) {
     const t = w.t,
-      base = floor(2) + 22
+      base = castleBase(h)
     const top = Math.max(130, h * 0.28),
       terrace = h * 0.51
     const size = Math.min(175, terrace - top + 72)
@@ -204,7 +206,10 @@ function painter(c) {
       }
   }
   function gunBase(origin, row, h, lane, size) {
-    return origin ? [origin - 24, lane(row) - 68 * size] : [203, h * 0.51 - 34]
+    return origin ? [origin - 24, lane(row) - 68 * size] : [
+      203 * castleScale,
+      castleBase(h) * (1 - castleScale) + (h * 0.51 - 34) * castleScale,
+    ]
   }
   function cannon(g, x, y, angle, t, size) {
     const age = t - g.fire
@@ -239,23 +244,21 @@ function painter(c) {
       if (i < b.stage) {
         for (let k = 0; k < 5; k++) oval(-21 + k * 10, -2, 8, 3 + (k * 7) % 6, '#736677', 1)
       } else {
-        const h = d.tower ? 55 : 23
-        stone(-24, -h, 48, h, d.tower ? '#a097a0' : '#887586')
+        const h = 55
+        stone(-24, -h, 48, h, '#a097a0')
         rect(-29, -h - 3, 58, 9, ink)
-        rect(-27, -h - 2, 54, 5, d.tower ? gold : '#cda988')
+        rect(-27, -h - 2, 54, 5, gold)
         for (const x of [-24, -5, 14]) rect(x, -h - 10, 10, 8, '#d6c6b7')
-        if (d.tower) {
-          poly([-10,-47,10,-47,10,-17,0,-9,-10,-17], red)
-          poly([0,-40,6,-31,0,-22,-6,-31], gold, 1)
-        }
+        poly([-10,-47,10,-47,10,-17,0,-9,-10,-17], red)
+        poly([0,-40,6,-31,0,-22,-6,-31], gold, 1)
         if (i === b.stage) {
-          const top = d.tower ? -95 : -45
+          const top = -95
           rect(-26, top, 52, 8, ink)
           rect(-24, top + 2, 48 * b.hp / d.hp, 4, '#ffd26b')
         }
       }
       c.restore()
-      if (i >= b.stage && d.tower)
+      if (i >= b.stage)
         cannon(i === b.stage ? b.gun : { fire: -10 }, d.x - 24, y - 68 * size, -0.23, t, 0.51 * size)
     }
   }
@@ -405,15 +408,19 @@ export function render(canvas, r, barkAge = Infinity) {
     c.clip()
     c.translate(9 * Math.sin(52 * t) * (1 - collapse), h * 0.88 * collapse ** 2)
   }
+  c.save()
+  c.translate(0, castleBase(h) * (1 - castleScale))
+  c.scale(castleScale, castleScale)
   castle(w, h, floor, barkAge)
+  c.restore()
   const g = w.queen
   const [gx, gy] = gunBase(null, g.row, h, lane, scale)
   const angle = visible(g.row) ? Math.atan2(lane(g.row) - gy - 320, g.target - gx) : -0.34
-  cannon(g, gx, gy, angle, t, 1)
+  cannon(g, gx, gy, angle, t, castleScale)
   c.restore()
   if (collapse)
     for (let j = 0; j < 56; j++) {
-      const x = (j * 127) % 344,
+      const x = (j * 127) % castleX,
         y = h * 0.935 - (j % 5) * 7 * collapse
       oval(x, y, 18 * collapse, 12 * collapse, j % 2 ? '#766479' : '#b89c9a', 2)
       if (collapse < 1) oval(x, y - 100 * collapse, 40 * collapse, 55 * collapse, '#d7ad9250')
@@ -421,7 +428,7 @@ export function render(canvas, r, barkAge = Infinity) {
   for (const b of rows) {
     const y = lane(b.id),
       dye = color(b.id)
-    stroke([366, y + 4, 1180, y + 4], dye, 2)
+    stroke([castleX + 16, y + 4, 1180, y + 4], dye, 2)
     fortifications(b, y, scale, t)
     const units = b.units.slice().sort((a, b) => b.x - a.x)
     for (const u of units) soldier(u, w, lane, scale, b)

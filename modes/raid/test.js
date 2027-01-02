@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { create, advance, step, defenses, keep } from './engine.js'
+import { create, advance, step, defenses, keep, castleX } from './engine.js'
 assert.throws(() => create([]))
-assert.deepEqual(defenses.map((d) => d.tower), [true, false, true, false, true])
+assert.deepEqual(defenses.map((d) => d.x), [710, 570, 430])
 const route = defenses.reduce((sum, d) => sum + d.hp, 0)
 let sawLeadChange = false
 function run(n, seed = 123) {
@@ -27,8 +27,7 @@ function run(n, seed = 123) {
       if (r.balls.some((b) => b.boost)) events.add('rally')
       for (const s of w.shots) events.add(s.arrow ? 'arrow' : s.origin ? 'tower' : 'queen')
       const castleDamage = r.balls.reduce((sum, b) => {
-        const towers = defenses.slice(0, b.stage).filter((d) => d.tower).length
-        assert.equal(b.units.length, 6 + towers)
+        assert.equal(b.units.length, 6 + b.stage)
         const line = b.units.slice().sort((a, b) => a.offset - b.offset)
         const priority = (u) => (u.kind === 'bow' ? 2 : 0) + (u.elite ? 0 : 1)
         for (const [i, u] of line.entries()) {
@@ -99,10 +98,33 @@ assert.deepEqual(targets(2, 325), [100, 0, 125, 100])
 assert.deepEqual(targets(1, 300), [100, 0, 100, 100])
 assert.deepEqual(targets(null, 300), [100, 0, 100, 100])
 
+// Reverse the roster to verify targeting follows position, not spawn order.
+const aims = [0, 0, 0, 0, 0, 0]
+for (let i = 0; i < 650; i++) {
+  const r = create(['A'], () => 0.5)
+  const units = r.balls[0].units
+  for (const u of units) u.x = defenses[0].x + 35 + u.offset
+  units.reverse()
+  r.wave.queen.next = 0
+  let draws = 0
+  r.random = () => ++draws === 2 ? (i + 0.5) / 650 : 0.5
+  advance(r)
+  aims[r.wave.units.findIndex((u) => u.x === r.wave.queen.target)]++
+}
+assert.deepEqual(aims, [125, 125, 100, 100, 100, 100])
+for (const origin of [null, defenses[0].x]) {
+  const r = create(['A'], () => 0.5)
+  const u = r.wave.units[0]
+  u.x = defenses[0].x + 35
+  r.wave.shots.push({ origin, row: 0, x: u.x, end: 0 })
+  advance(r)
+  assert.equal(u.max - u.hp, origin ? 115 : 125)
+}
+
 // Overkill on the last simultaneous hit must not inflate the scoreboard.
 const tie = create(['А', 'Б'], () => 0.5)
 for (const b of tie.balls) Object.assign(b, { stage: defenses.length, damage: route })
-for (const u of tie.wave.units) Object.assign(u, { x: 385 + u.offset, ready: 0 })
+for (const u of tie.wave.units) Object.assign(u, { x: castleX + 35 + u.offset, ready: 0 })
 tie.wave.damage = tie.wave.total - 10
 advance(tie)
 assert.equal(tie.wave.damage, tie.wave.total)
