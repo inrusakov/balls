@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
-import { create, advance, step, wall, keep } from './engine.js'
+import { create, advance, step, defenses, keep } from './engine.js'
 assert.throws(() => create([]))
+assert.deepEqual(defenses.map((d) => d.tower), [true, false, true, false, true])
+const route = defenses.reduce((sum, d) => sum + d.hp, 0)
 function run(n, seed = 123) {
   const r = create(
     Array.from({ length: n }, (_, i) => 'Отряд ' + i),
@@ -8,12 +10,12 @@ function run(n, seed = 123) {
   )
   const w = r.wave
   assert.equal(w.units.length, n * 6)
-  assert.equal(w.total, n * (wall + keep))
+  assert.equal(w.total, n * keep)
   let passes = 0,
     leader,
     events = new Set()
   for (let tick = 0; !r.finish.length; tick++) {
-    assert(tick < 100 / step)
+    assert(tick < 180 / step)
     advance(r)
     if (!tick) assert(w.units.every((u) => u.moving))
     if (tick === 600) assert(r.balls.every((b) => b.damage > 0))
@@ -23,11 +25,15 @@ function run(n, seed = 123) {
     }
     if (tick % 30 === 0) {
       if (r.balls.some((b) => b.boost)) events.add('rally')
-      for (const s of w.shots) events.add(s.arrow ? 'arrow' : 'gun' + s.gun)
-      assert.equal(
-        r.balls.reduce((sum, b) => sum + b.damage, 0),
-        w.damage,
-      )
+      for (const s of w.shots) events.add(s.arrow ? 'arrow' : s.origin ? 'tower' : 'queen')
+      const castleDamage = r.balls.reduce((sum, b) => {
+        if (b.stage === defenses.length) return sum + b.damage - route
+        const cleared = defenses.slice(0, b.stage + 1).reduce((total, d) => total + d.hp, 0)
+        assert.equal(b.damage, cleared - b.hp)
+        return sum
+      }, 0)
+      assert.equal(castleDamage, w.damage)
+      if (w.damage < w.total) assert.equal(r.finish.length, 0)
       r.ranking.forEach((b, i) => {
         assert.equal(b.rank, i + 1)
         if (i) assert(r.ranking[i - 1].damage >= b.damage)
@@ -36,26 +42,42 @@ function run(n, seed = 123) {
   }
   assert.equal(r.finish.length, n)
   assert.equal(w.damage, w.total)
-  assert(w.breach > 0 && w.breach < w.elapsed)
+  assert(r.balls.every((b) => b.stage === defenses.length))
   assert.equal(w.elapsed, r.time)
   assert.deepEqual(r.finish, r.ranking)
   assert.equal(
     r.finish.reduce((sum, b) => sum + b.damage, 0),
-    w.total,
+    w.total + n * route,
   )
   if (n === 4) {
     assert(passes > 0)
-    assert.deepEqual(events, new Set(['gun0', 'gun1', 'arrow', 'rally']))
+    assert.deepEqual(events, new Set(['queen', 'tower', 'arrow', 'rally']))
   }
   return r.finish.map((b) => [b.id, b.damage])
 }
 for (const n of [1, 2, 4, 12, 60]) run(n)
 assert.deepEqual(run(4), run(4))
 assert.notDeepEqual(run(4), run(4, 456))
+// A depleted squad and a full one have equal chances. Ignore rows with no living units.
+const targets = [0, 0, 0, 0]
+for (let i = 0; i < 300; i++) {
+  const r = create(['A', 'B', 'C', 'D'], () => 0.5)
+  for (const u of r.wave.units.slice(1, 12)) Object.assign(u, { hp: 0, fell: 0 })
+  r.wave.queen.next = 0
+  r.random = () => (i + 0.5) / 300
+  advance(r)
+  targets[r.wave.queen.row]++
+  assert(r.wave.queen.next - r.time < 5.51)
+}
+assert.deepEqual(targets, [100, 0, 100, 100])
+
+// Overkill on the last simultaneous hit must not inflate the scoreboard.
 const tie = create(['А', 'Б'], () => 0.5)
-while (!tie.finish.length && tie.wave.t < 110) advance(tie)
-assert.deepEqual(
-  tie.finish.map((b) => b.damage),
-  [wall + keep, wall + keep],
-)
+for (const b of tie.balls) Object.assign(b, { stage: defenses.length, damage: route })
+for (const u of tie.wave.units) Object.assign(u, { x: 385 + u.offset, ready: 0 })
+tie.wave.damage = tie.wave.total - 10
+advance(tie)
+assert.equal(tie.wave.damage, tie.wave.total)
+assert.deepEqual(tie.balls.map((b) => b.damage), [route + 5, route + 5])
+assert.equal(tie.finish.length, 0)
 console.log('Concurrent siege OK')

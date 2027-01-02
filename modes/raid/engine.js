@@ -1,6 +1,9 @@
 export const step = 1 / 60
-export const wall = 2350,
-  keep = 2950
+export const keep = 2650
+export const defenses = [710, 640, 570, 500, 430].map((x, i) => ({
+  x, tower: i % 2 === 0, hp: i % 2 === 0 ? 490 : 155,
+}))
+const castleX = 350
 export const color = (id) => `hsl(${(195 + id * 137.508) % 360} 82% 55%)`
 const stats = {
   guard: [85, 96, 10, 1.15],
@@ -15,9 +18,9 @@ function squad(row, rand) {
     units.push({
       kind,
       row,
-      x: 595 + i * 62 + rand() * 23,
+      x: 785 + i * 38 + rand() * 9,
       long: i === 3,
-      offset: i * 56,
+      offset: i * 37,
       speed: speed * (0.92 + rand() * 0.16),
       max: hp,
       hp,
@@ -41,7 +44,9 @@ export function create(names, random = Math.random) {
     tie: random(),
     cooldown: 3 + random() * 9,
     until: 0,
-    next: 1 + random() * 5,
+    stage: 0,
+    hp: defenses[0].hp,
+    gun: { fire: -10, next: 2 + random() * 4 },
     rank: id + 1,
     change: 0,
     changed: -10,
@@ -57,11 +62,9 @@ export function create(names, random = Math.random) {
       t: 0,
       shots: [],
       effects: [],
-      guns: [{ fire: -10 }, { fire: -10 }],
-      wall: wall * names.length,
-      total: (wall + keep) * names.length,
+      queen: { fire: -10, next: 1 + random() * 2 },
+      total: keep * names.length,
       damage: 0,
-      breach: null,
       elapsed: null,
     },
   }
@@ -84,29 +87,61 @@ function rank(r) {
 function impact(w, x, row, kind) {
   w.effects.push({ x, row, kind, t: w.t })
 }
-function hitWall(r, unit) {
+function gate(b) {
+  return defenses[b.stage]?.x ?? castleX
+}
+function hitStructure(r, unit) {
   const w = r.wave,
     b = r.balls[unit.row]
   b.pending += Math.round(unit.power * (0.66 + 0.68 * r.random()) * (b.boost ? 2.45 : 1))
-  impact(w, w.breach === null ? 350 : 236, unit.row, 'stone')
+  impact(w, gate(b), unit.row, 'stone')
 }
 function resolve(r, s) {
   const w = r.wave
-  if (s.arrow) return hitWall(r, s.unit)
+  if (s.arrow) {
+    if (s.x === gate(r.balls[s.row])) hitStructure(r, s.unit)
+    return
+  }
   impact(w, s.x, s.row, 'blast')
   for (let i = s.row * 6; i < s.row * 6 + 6; i++) {
     const u = w.units[i]
     if (u.hp <= 0) continue
     const d = Math.abs(u.x - s.x)
     if (d > 93) continue
-    u.hp = Math.max(0, u.hp - Math.round((1 - d / 128) * (72 + r.random() * 31)))
+    u.hp = Math.max(0, u.hp - Math.round((1 - d / 128) * (95 + r.random() * 40)))
     u.hit = w.t
     if (!u.hp) u.fell = w.t
   }
 }
-// Split the last hit proportionally among simultaneous attackers.
+function fire(r, gun, b, origin) {
+  const w = r.wave
+  const live = w.units.slice(b.id * 6, b.id * 6 + 6).filter((u) => u.hp > 0)
+  const aim = live[Math.floor(r.random() * live.length)]
+  const flight = 0.68 + r.random() * 0.32
+  const travel = aim.moving ? Math.min(aim.x - aim.target, aim.speed * flight * (b.boost ? 1.36 : 1)) : 0
+  const x = Math.max(gate(b) + 15, aim.x - travel + (r.random() - 0.5) * 80)
+  gun.fire = w.t
+  gun.next = w.t + (origin ? 5 + r.random() * 3 : 2.7 + r.random() * 2.8)
+  gun.target = x
+  gun.row = b.id
+  w.shots.push({ origin, x, row: b.id, start: w.t, end: w.t + flight })
+}
+// Only hits on the shared castle compete for its remaining health.
 function score(r) {
   const w = r.wave
+  for (const b of r.balls) {
+    const obstacle = defenses[b.stage]
+    if (!obstacle || !b.pending) continue
+    const points = Math.min(b.hp, b.pending)
+    b.damage += points
+    b.hp -= points
+    b.pending = 0
+    if (!b.hp) {
+      impact(w, obstacle.x, b.id, 'blast')
+      b.stage++
+      b.hp = defenses[b.stage]?.hp ?? 0
+    }
+  }
   const sum = r.balls.reduce((n, b) => n + b.pending, 0)
   if (!sum) return
   const points = Math.min(w.total - w.damage, sum)
@@ -124,7 +159,6 @@ function score(r) {
   }
   for (const b of r.balls) b.damage += b.pending
   w.damage += points
-  if (w.damage >= w.wall && w.breach == null) w.breach = w.t
   if (w.damage === w.total) {
     w.elapsed = w.t
     w.shots = []
@@ -142,9 +176,8 @@ export function advance(r, dt = step) {
     return
   }
   r.time = t
-  const gate = w.breach == null ? 350 : 236
-  const best = r.ranking[0].damage,
-    previous = w.damage
+  const eligible = []
+  const best = r.ranking[0].damage
   for (const b of r.balls) {
     b.pending = 0
     const gap = Math.min(1, (best - b.damage) / 320)
@@ -154,15 +187,17 @@ export function advance(r, dt = step) {
       b.cooldown = 12 + random() * 6
     }
     b.boost = t < b.until
-    const live = []
+    let alive = false
+    const targetX = gate(b)
     for (let j = b.id * 6; j < b.id * 6 + 6; j++) {
       const u = w.units[j]
       if (!u.hp) {
         if (t - u.fell < 1.6) continue
-        Object.assign(u, { hp: u.max, x: 930 + random() * 84, hit: -10, attack: -10, fell: null })
+        Object.assign(u, { hp: u.max, x: 954 + random() * 12, hit: -10, attack: -10, fell: null })
       }
-      live.push(u)
-      const target = gate + 32 + u.offset + (u.kind === 'bow' ? 65 : 0)
+      alive = true
+      const target = targetX + 35 + u.offset + (u.kind === 'bow' ? 12 : 0)
+      u.target = target
       u.moving = u.x > target
       if (u.moving) {
         const delta = Math.min(u.x - target, dt * u.speed * (b.boost ? 1.36 : 1))
@@ -173,25 +208,23 @@ export function advance(r, dt = step) {
         u.attack = t
         u.ready = t + (b.boost ? 0.8 : 1) * u.period * (0.88 + 0.24 * random())
         if (u.kind === 'bow')
-          w.shots.push({ arrow: true, unit: u, from: u.x, row: u.row, x: gate, start: t, end: t + 0.64 })
-        else hitWall(r, u)
+          w.shots.push({ arrow: true, unit: u, from: u.x, row: u.row, x: targetX, start: t, end: t + 0.64 })
+        else hitStructure(r, u)
       }
     }
-    if (t < b.next || !live.length) continue
-    const gun = Math.floor(random() * 2),
-      g = w.guns[gun]
-    const aim = live[Math.floor(random() * live.length)]
-    const flight = 0.68 + random() * 0.32
-    const x = Math.max(gate + 15, aim.x - (aim.moving ? aim.speed * flight : 0) + (random() - 0.5) * 95)
-    g.fire = t
-    b.next = t + 3.2 + random() * 3.5
-    g.target = x
-    g.row = aim.row
-    w.shots.push({ gun, x, row: aim.row, start: t, end: t + flight })
+    if (!alive) continue
+    eligible.push(b)
+    if (defenses[b.stage]?.tower && t >= b.gun.next) fire(r, b.gun, b, targetX)
+  }
+  if (t >= w.queen.next && eligible.length) {
+    // Pick an army first so a depleted row has the same chance as a full one.
+    fire(r, w.queen, eligible[Math.floor(random() * eligible.length)], null)
   }
 
   for (const shot of w.shots) if (t >= shot.end) resolve(r, shot)
   w.shots = w.shots.filter((s) => t < s.end)
-  score(r)
-  if (w.damage !== previous) rank(r)
+  if (r.balls.some((b) => b.pending)) {
+    score(r)
+    rank(r)
+  }
 }

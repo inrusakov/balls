@@ -1,4 +1,4 @@
-import { color } from './engine.js'
+import { color, defenses } from './engine.js'
 const queen = new Image()
 queen.src = new URL('./queen.webp', import.meta.url).href
 const valley = new Image()
@@ -126,7 +126,7 @@ function painter(c) {
       poly([x + 21, terrace + 56, x + 31, terrace + 76, x + 21, terrace + 96, x + 10, terrace + 76], gold)
     }
     const y = floor(0) - 86
-    const fallen = w.breach == null ? 0 : clamp((t - w.breach) / 0.7)
+    const fallen = w.elapsed == null ? 0 : clamp((t - w.elapsed) / 0.7)
     stone(235, y, 114, base - y, '#777587')
     parapet(235, y, 114)
     const gateY = y + 83
@@ -147,9 +147,9 @@ function painter(c) {
       rect(244, py, 94, 12, '#342b36')
       for (let j = 0; j < 5; j++) oval(251 + j * 19, py + 5, 2.7, 2.7, gold)
     }
-    if (w.damage > w.wall * 0.32)
+    if (w.damage > w.total * 0.32)
       stroke([264, gateY + 10, 282, gateY + 43, 276, gateY + 59, 303, gateY + 90], ink, 5)
-    if (w.damage > w.wall * 0.6)
+    if (w.damage > w.total * 0.6)
       stroke([335, base - 87, 300, base - 91, 288, base - 72, 261, base - 48], ink, 6)
     c.restore()
     if (fallen)
@@ -160,8 +160,8 @@ function painter(c) {
           j % 2 ? '#786172' : '#b17f52',
         )
       }
-    if (w.damage > w.wall)
-      for (let i = 0; i < Math.ceil((5 * (w.damage - w.wall)) / (w.total - w.wall)); i++) {
+    if (w.damage > w.total * 0.4)
+      for (let i = 0; i < Math.ceil(5 * (w.damage / w.total - 0.4) / 0.6); i++) {
         const x = 20 + i * 43,
           yy = terrace + 12
         for (let j = 0; j < 6; j++) {
@@ -187,16 +187,16 @@ function painter(c) {
           )
       }
   }
-  function gunBase(i, h, floor) {
-    return i ? [299, floor(0) - 117] : [203, h * 0.51 - 34]
+  function gunBase(origin, row, h, lane, size) {
+    return origin ? [origin - 24, lane(row) - 68 * size] : [203, h * 0.51 - 34]
   }
-  function cannon(g, i, t, h, floor, lane) {
-    const [x, y] = gunBase(i, h, floor)
+  function cannon(g, x, y, angle, t, size) {
     const age = t - g.fire
-    const ang = g.target ? Math.atan2(lane(g.row) - y - 320, g.target - x) : -0.34
     c.save()
     c.translate(x, y)
-    c.rotate(ang)
+    c.scale(size, size)
+    c.save()
+    c.rotate(angle)
     c.translate(-12 * Math.max(0, 1 - age * 4), 0)
     poly([-16, -14, 54, -10, 54, 10, -16, 14, -24, 0], '#332f40', 4)
     rect(-11, -9, 64, 5, '#97949c')
@@ -205,14 +205,43 @@ function painter(c) {
     rect(46, -11, 6, 22, '#eeaa50')
     if (age < 0.17) poly([55, -10, 84, -20, 80, -7, 112, 0, 75, 7, 82, 17, 55, 9], '#fff4a8', 0)
     c.restore()
-    oval(x, y + 14, 18, 18, '#8f4931', 4)
+    oval(0, 14, 18, 18, '#8f4931', 4)
     for (let k = 0; k < 3; k++)
       stroke(
-        [x + 15 * Math.cos(k), y + 14 + 15 * Math.sin(k), x - 15 * Math.cos(k), y + 14 - 15 * Math.sin(k)],
+        [15 * Math.cos(k), 14 + 15 * Math.sin(k), -15 * Math.cos(k), 14 - 15 * Math.sin(k)],
         ink,
         3,
       )
-    oval(x, y + 14, 5, 5, gold)
+    oval(0, 14, 5, 5, gold)
+    c.restore()
+  }
+  function fortifications(b, y, size, t) {
+    for (const [i, d] of defenses.entries()) {
+      c.save()
+      c.translate(d.x - 24, y)
+      c.scale(1, size)
+      if (i < b.stage) {
+        for (let k = 0; k < 5; k++) oval(-21 + k * 10, -2, 8, 3 + (k * 7) % 6, '#736677', 1)
+      } else {
+        const h = d.tower ? 55 : 23
+        stone(-24, -h, 48, h, d.tower ? '#a097a0' : '#887586')
+        rect(-29, -h - 3, 58, 9, ink)
+        rect(-27, -h - 2, 54, 5, d.tower ? gold : '#cda988')
+        for (const x of [-24, -5, 14]) rect(x, -h - 10, 10, 8, '#d6c6b7')
+        if (d.tower) {
+          poly([-10,-47,10,-47,10,-17,0,-9,-10,-17], red)
+          poly([0,-40,6,-31,0,-22,-6,-31], gold, 1)
+        }
+        if (i === b.stage) {
+          const top = d.tower ? -95 : -45
+          rect(-26, top, 52, 8, ink)
+          rect(-24, top + 2, 48 * b.hp / d.hp, 4, '#ffd26b')
+        }
+      }
+      c.restore()
+      if (i >= b.stage && d.tower)
+        cannon(i === b.stage ? b.gun : { fire: -10 }, d.x - 24, y - 68 * size, -0.23, t, 0.51 * size)
+    }
   }
   function soldier(u, w, floor, scale, b) {
     const t = w.t,
@@ -228,7 +257,7 @@ function painter(c) {
       y = floor(u.row)
     c.save()
     c.translate(x, y)
-    c.scale(scale * (chief ? 1.38 : 1), scale * (chief ? 1.38 : 1))
+    c.scale(scale * (chief ? 1.12 : 1), scale * (chief ? 1.12 : 1))
     oval(0, 0, 25, 5, '#4e30256b')
     c.globalAlpha = 1 - dead
     if (dead) {
@@ -304,7 +333,7 @@ function painter(c) {
     }
     c.restore()
   }
-  return { oval, stroke, castle, cannon, gunBase, soldier }
+  return { oval, stroke, castle, cannon, gunBase, fortifications, soldier }
 }
 export function render(canvas, r) {
   const c = canvas.getContext('2d')
@@ -321,7 +350,7 @@ export function render(canvas, r) {
   const h = Math.max(560, (1200 * H) / W)
   c.setTransform(W / 1200, 0, 0, H / h, 0, 0)
   c.lineCap = c.lineJoin = 'round'
-  const { castle, oval, stroke, cannon, gunBase, soldier } = painter(c)
+  const { castle, oval, stroke, cannon, gunBase, fortifications, soldier } = painter(c)
   const w = r.wave,
     t = w.t
   const floor = (i) => h * (0.69 + i * 0.107)
@@ -334,7 +363,7 @@ export function render(canvas, r) {
   const gap = (h * 0.46) / Math.max(3, rows.length)
   const lane = (id) =>
     h * 0.94 - gap * (rows.length - 1 - (id - start)) - (3 - Math.min(3, rows.length)) * gap * 0.5
-  const scale = Math.min(1.12, gap / 106)
+  const scale = Math.min(1.12, gap / 118)
   const visible = (id) => id >= start && id < start + rows.length
   if (valley.naturalWidth) {
     const view = Math.min(valley.naturalWidth, (valley.naturalHeight * 1200) / h)
@@ -357,7 +386,10 @@ export function render(canvas, r) {
     c.translate(9 * Math.sin(52 * t) * (1 - collapse), h * 0.88 * collapse ** 2)
   }
   castle(w, h, floor)
-  w.guns.forEach((g, i) => cannon(visible(g.row) ? g : { fire: -10 }, i, t, h, floor, lane))
+  const g = w.queen
+  const [gx, gy] = gunBase(null, g.row, h, lane, scale)
+  const angle = visible(g.row) ? Math.atan2(lane(g.row) - gy - 320, g.target - gx) : -0.34
+  cannon(g, gx, gy, angle, t, 1)
   c.restore()
   if (collapse)
     for (let j = 0; j < 56; j++) {
@@ -370,13 +402,16 @@ export function render(canvas, r) {
     const y = lane(b.id),
       dye = color(b.id)
     stroke([366, y + 4, 1180, y + 4], dye, 2)
+    fortifications(b, y, scale, t)
     const units = w.units.slice(b.id * 6, b.id * 6 + 6).sort((a, b) => b.x - a.x)
     for (const u of units) soldier(u, w, lane, scale, b)
   }
   for (const s of w.shots) {
     if (!visible(s.row)) continue
     const p = clamp((t - s.start) / (s.end - s.start))
-    const [x0, y0] = s.arrow ? [s.from, lane(s.row) - 35 * scale] : gunBase(s.gun, h, floor)
+    const [x0, y0] = s.arrow
+      ? [s.from, lane(s.row) - 35 * scale]
+      : gunBase(s.origin, s.row, h, lane, scale)
     const y1 = lane(s.row) - scale * (s.arrow ? 41 : 10)
     const pos = (q) => [x0 + (s.x - x0) * q, y0 + (y1 - y0) * q - 4 * q * (1 - q) * (s.arrow ? 100 : 80)]
     const [x, y] = pos(p)
@@ -420,7 +455,7 @@ export function render(canvas, r) {
   for (const b of rows) {
     const y = lane(b.id),
       dye = color(b.id),
-      k = Math.min(1.65, gap / 72)
+      k = Math.min(0.82, gap / 72)
     c.save()
     c.translate(1184, y - 5)
     c.scale(k, k)

@@ -9,7 +9,7 @@ export const raid = {
   startLabel: 'Начать набег',
   stopLabel: 'Завершить набег',
   againLabel: 'Новый набег',
-  resultLabel: 'Урон по замку',
+  resultLabel: 'Суммарный урон',
   avatar(id) {
     const banner = document.createElement('i')
     banner.className = 'pennant'
@@ -22,7 +22,7 @@ export const raid = {
   stop() {
     $('siege').hidden = true
   },
-  region: () => 'Урон по замку',
+  region: () => 'Суммарный урон',
   standings: (r) => r.ranking,
   status: (r, b) =>
     (r.wave.elapsed == null && r.time - b.changed < 1.6 ? (b.change > 0 ? '▲ ' : '▼ ') : '') + b.damage,
@@ -34,27 +34,23 @@ export const raid = {
       const el = $(id)
       if (el.textContent !== value) el.textContent = value
     }
-    set('general', w.damage ? leader.name : 'Все в сборе')
-    $('general').style.color = w.damage ? color(leader.id) : '#fff'
+    set('general', leader.damage ? leader.name : 'Все в сборе')
+    $('general').style.color = leader.damage ? color(leader.id) : '#fff'
     set('company', String(leader.damage))
-    const breached = w.breach != null
-    set('objective', breached ? 'Цитадель' : 'Стена')
-    const hp = (breached ? w.total : w.wall) - w.damage
+    const hp = w.total - w.damage
     set('integrity', String(hp))
-    $('fortHealth').value = hp / (breached ? w.total - w.wall : w.wall)
+    $('fortHealth').value = hp / w.total
     const margin = leader.damage - (r.ranking[1]?.damage ?? leader.damage)
-    set('raidClock', r.balls.length === 1 ? '' : margin ? '+' + margin : w.damage ? '=' : 'Старт')
+    set('raidClock', r.balls.length === 1 ? '' : margin ? '+' + margin : leader.damage ? '=' : 'Старт')
     set(
       'signal',
       w.elapsed != null
         ? 'Замок разрушен!'
         : w.t < 2.8
           ? 'Все в атаку!'
-          : breached && w.t - w.breach < 1.6
-            ? 'Стена пробита!'
-            : w.t - w.pass < 1
-              ? 'Смена лидера!'
-              : '',
+          : w.t - w.pass < 1
+            ? 'Смена лидера!'
+            : '',
     )
   },
 }
