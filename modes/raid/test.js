@@ -87,12 +87,12 @@ assert.deepEqual(run(4), run(4))
 assert.notDeepEqual(run(4), run(4, 456))
 assert(sawLeadChange, 'Expected a lead change across the four-player simulations')
 // Sample the full targeting interval with one depleted and one empty row.
-function targets(leader, samples) {
+function targets(scores, samples, depleted = true) {
   const counts = [0, 0, 0, 0]
   for (let i = 0; i < samples; i++) {
     const r = create(['A', 'B', 'C', 'D'], () => 0.5)
-    for (const u of r.wave.units.slice(1, 12)) Object.assign(u, { hp: 0, fell: 0 })
-    if (leader != null) r.balls[leader].damage = 10
+    if (depleted) for (const u of r.wave.units.slice(1, 12)) Object.assign(u, { hp: 0, fell: 0 })
+    for (const b of r.balls) b.damage = scores[b.id]
     r.ranking.sort((a, b) => b.damage - a.damage)
     r.wave.queen.next = 0
     r.random = () => (i + 0.5) / samples
@@ -103,9 +103,10 @@ function targets(leader, samples) {
   }
   return counts
 }
-assert.deepEqual(targets(2, 325), [100, 0, 125, 100])
-assert.deepEqual(targets(1, 300), [100, 0, 100, 100])
-assert.deepEqual(targets(null, 300), [100, 0, 100, 100])
+assert.deepEqual(targets([10, 20, 40, 30], 510, false), [100, 100, 175, 135])
+assert.deepEqual(targets([10, 0, 10, 0], 450), [175, 0, 175, 100])
+assert.deepEqual(targets([0, 10, 0, 0], 300), [100, 0, 100, 100])
+assert.deepEqual(targets([0, 0, 0, 0], 300), [100, 0, 100, 100])
 
 // Reverse the roster to verify targeting follows position, not spawn order.
 const aims = [0, 0, 0, 0, 0, 0]

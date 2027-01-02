@@ -237,10 +237,14 @@ export function advance(r, dt = step) {
     if (defenses[b.stage] && targetX - b.scroll >= castleX + 60 && t >= b.gun.next) fire(r, b.gun, b, targetX)
   }
   if (t >= w.queen.next && eligible.length) {
-    const leader = r.ranking[0]
-    const bonus = best > (r.ranking[1]?.damage ?? 0) && eligible.includes(leader) ? 0.25 : 0
-    const roll = random() * (eligible.length + bonus)
-    fire(r, w.queen, eligible[Math.floor(roll)] ?? leader, null)
+    const weight = (b) => {
+      if (b.damage === r.ranking.at(-1).damage) return 100
+      if (b.damage === best) return 175
+      return b.damage === r.ranking[1].damage ? 135 : 100
+    }
+    let roll = random() * eligible.reduce((sum, b) => sum + weight(b), 0)
+    const target = eligible.find((b) => (roll -= weight(b)) < 0)
+    fire(r, w.queen, target, null)
   }
 
   for (const shot of w.shots) if (t >= shot.end) resolve(r, shot)
