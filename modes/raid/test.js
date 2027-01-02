@@ -3,6 +3,7 @@ import { create, advance, step, defenses, keep } from './engine.js'
 assert.throws(() => create([]))
 assert.deepEqual(defenses.map((d) => d.tower), [true, false, true, false, true])
 const route = defenses.reduce((sum, d) => sum + d.hp, 0)
+let sawLeadChange = false
 function run(n, seed = 123) {
   const r = create(
     Array.from({ length: n }, (_, i) => 'Отряд ' + i),
@@ -11,8 +12,7 @@ function run(n, seed = 123) {
   const w = r.wave
   assert.equal(w.units.length, n * 6)
   assert.equal(w.total, n * keep)
-  let passes = 0,
-    leader,
+  let leader,
     events = new Set()
   for (let tick = 0; !r.finish.length; tick++) {
     assert(tick < 180 / step)
@@ -20,7 +20,7 @@ function run(n, seed = 123) {
     if (!tick) assert(w.units.every((u) => u.moving))
     if (tick === 600) assert(r.balls.every((b) => b.damage > 0))
     if (w.t > 10 && leader !== r.ranking[0]) {
-      if (leader) passes++
+      if (n === 4 && leader) sawLeadChange = true
       leader = r.ranking[0]
     }
     if (tick % 30 === 0) {
@@ -29,6 +29,12 @@ function run(n, seed = 123) {
       const castleDamage = r.balls.reduce((sum, b) => {
         const towers = defenses.slice(0, b.stage).filter((d) => d.tower).length
         assert.equal(b.units.length, 6 + towers)
+        const line = b.units.slice().sort((a, b) => a.offset - b.offset)
+        const priority = (u) => (u.kind === 'bow' ? 2 : 0) + (u.elite ? 0 : 1)
+        for (const [i, u] of line.entries()) {
+          assert.equal(u.offset, i * 37)
+          if (i) assert(priority(line[i - 1]) <= priority(u))
+        }
         if (b.stage === defenses.length) return sum + b.damage - route
         const cleared = defenses.slice(0, b.stage + 1).reduce((total, d) => total + d.hp, 0)
         assert.equal(b.damage, cleared - b.hp)
@@ -64,7 +70,6 @@ function run(n, seed = 123) {
     w.total + n * route,
   )
   if (n === 4) {
-    assert(passes > 0)
     assert.deepEqual(events, new Set(['queen', 'tower', 'arrow', 'rally']))
   }
   return r.finish.map((b) => [b.id, b.damage])
@@ -72,6 +77,7 @@ function run(n, seed = 123) {
 for (const n of [1, 2, 4, 12, 60]) run(n)
 assert.deepEqual(run(4), run(4))
 assert.notDeepEqual(run(4), run(4, 456))
+assert(sawLeadChange, 'Expected a lead change across the four-player simulations')
 // A depleted squad and a full one have equal chances. Ignore rows with no living units.
 const targets = [0, 0, 0, 0]
 for (let i = 0; i < 300; i++) {

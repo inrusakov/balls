@@ -12,7 +12,7 @@ const stats = {
   general: [190, 107, 31, 1.12],
 }
 const formation = ['general', 'guard', 'axe', 'axe', 'bow', 'bow']
-function soldier(row, kind, i, rand) {
+function soldier(row, kind, i, rand, spawnX) {
   const elite = i >= formation.length
   const [baseHp, speed, power, period] = stats[kind]
   const hp = elite ? baseHp * 2 : baseHp
@@ -20,7 +20,7 @@ function soldier(row, kind, i, rand) {
     kind,
     row,
     elite,
-    x: elite ? 950 : 785 + i * 38 + rand() * 9,
+    x: spawnX ?? (785 + i * 38 + rand() * 9),
     long: i === 3,
     offset: i * 37,
     speed: speed * (0.92 + rand() * 0.16),
@@ -40,7 +40,12 @@ function reinforce(r, b) {
   const pool = r.wave.rewards[b.stage]
   if (!pool.length) pool.push(...Object.keys(stats))
   const [kind] = pool.splice(Math.floor(r.random() * pool.length), 1)
-  const unit = soldier(b.id, kind, b.units.length, r.random)
+  // The fallen tower opens enough space for one new front slot.
+  const bow = kind === 'bow'
+  const offset = bow ? b.units.filter((u) => u.kind !== 'bow').length * 37 : 0
+  for (const u of b.units) if (u.offset >= offset) u.offset += 37
+  const unit = soldier(b.id, kind, b.units.length, r.random, gate(b) + offset + (bow ? 12 : 0))
+  unit.offset = offset
   b.units.push(unit)
   r.wave.units.push(unit)
 }
