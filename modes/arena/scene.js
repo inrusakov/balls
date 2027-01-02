@@ -1,7 +1,7 @@
 import { follow } from './field.js'
 import { court } from './tribune.js'
 import * as T from 'three'
-import { armament, bake, box, group, oval, tube, fighter, gold, steel, dark } from './models.js'
+import { armament, bake, box, part, group, oval, tube, fighter, gold, steel, dark } from './models.js'
 import { hue } from './combat.js'
 
 const tau = Math.PI * 2
@@ -17,9 +17,15 @@ function stoneFloor(f) {
   g.addColorStop(1, '#768fa5')
   c.fillStyle = g
   c.fillRect(0, 0, 1024, 1024)
-  for (let i = 0; i < 42000; i++) {
-    c.fillStyle = i % 2 ? '#263f5920' : '#f8fdff55'
-    c.fillRect(Math.random() * 1024, Math.random() * 1024, Math.random() * 5, 2)
+  // Soft stone mottling stays stable as the camera zooms.
+  for (let i = 0; i < 460; i++) {
+    const x = Math.random() * floorSize, y = Math.random() * floorSize
+    const radius = 12 + Math.random() * 48
+    const patch = c.createRadialGradient(x, y, 0, x, y, radius)
+    patch.addColorStop(0, i % 2 ? '#263f5910' : '#f8fdff24')
+    patch.addColorStop(1, i % 2 ? '#263f5900' : '#f8fdff00')
+    c.fillStyle = patch
+    c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
   }
   c.strokeStyle = '#38567284'
   const kx = 512 / f.x,
@@ -94,7 +100,24 @@ function buildSite(scene, f, texture) {
   scene.add(floor)
   const boundary = contour(f, 0.26)
   const count = 4 * Math.ceil(boundary.getLength() / 3)
+  // Adjacent segments share both edge vertices, even around the corners.
   const points = boundary.getSpacedPoints(count)
+  const normals = points.map((p) =>
+    new T.Vector2(
+      p.x - T.MathUtils.clamp(p.x, f.corner - f.x, f.x - f.corner),
+      p.y - T.MathUtils.clamp(p.y, f.corner - f.z, f.z - f.corner),
+    ).normalize(),
+  )
+  function edge(i, offset) {
+    const p = points[i].clone().addScaledVector(normals[i], offset)
+    p.y = -p.y
+    return p
+  }
+  function strip(i, color, y, height, inside, outside) {
+    const shape = new T.Shape([edge(i, inside), edge(i + 1, inside), edge(i + 1, outside), edge(i, outside)])
+    const geo = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false })
+    part(g, geo, color, 0, y, 0, 1, 1, 1, -Math.PI / 2)
+  }
   for (let i = 0; i < count; i++) {
     const a = points[i],
       b = points[i + 1]
@@ -103,8 +126,8 @@ function buildSite(scene, f, texture) {
     const angle = Math.atan2(a.y - b.y, b.x - a.x)
     const width = a.distanceTo(b)
     const h = z > 0 ? 0.39 : 0.75
-    box(g, 0x515663, x, (h - 0.51) / 2, z, width + 0.04, h + 0.51, 0.54, 0, angle)
-    box(g, i % 2 ? 0x191c28 : 0xc98a30, x, h, z, width + 0.09, 0.085, 0.57, 0, angle)
+    strip(i, 0x515663, -0.5, h + 0.5, -0.27, 0.27)
+    strip(i, i % 2 ? 0x191c28 : 0xc98a30, h, 0.085, -0.285, 0.285)
     if (i % 4 === 0) {
       tube(g, 0x553535, x, h + 0.13, z, 0.068, 0.26, 0.068)
       oval(g, 0xffcf5a, x, h + 0.27, z, 0.104, 0.09, 0.104)
