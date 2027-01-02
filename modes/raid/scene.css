@@ -115,9 +115,7 @@
   aspect-ratio: 2.6;
   border-radius: 14px;
   margin-bottom: 16px;
-  background:
-    url('./queen.webp') 56% 4% / auto 175% no-repeat,
-    url('./valley.webp') center/cover;
+  background: url('./siege.png') center / cover;
 }
 .raid #stop,
 .raid #section:not(:empty) {

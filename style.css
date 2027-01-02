@@ -210,12 +210,11 @@ main {
   background: #281520;
 }
 #raid:before {
-  background:
-    url('./modes/raid/queen.webp') 61% 4% / auto 184% no-repeat,
-    url('./modes/raid/valley.webp') center/cover;
+  left: 36%;
+  background: url('./modes/raid/siege.png') center / cover;
 }
 #raid:after {
-  background: linear-gradient(90deg, #281520 20%, #281520a6 38%, transparent 61%);
+  background: linear-gradient(90deg, #281520 25%, #281520a6 36%, transparent 51%);
 }
 #raid[aria-pressed='true'] {
   border-color: #ffe2a5;
