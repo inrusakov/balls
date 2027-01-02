@@ -1,3 +1,4 @@
+import { racehorse } from './racehorse.js'
 import { distance } from './gallop.js'
 const colors = [
   '#9943ff',
@@ -300,9 +301,9 @@ export function meadow(canvas, race) {
     const boosted = time < b.boostUntil && !b.time
     for (const item of race.carrots) {
       if (item.eaten || item.id !== b.id || item.s - b.s > 40) continue
-      const nose = x + 42 * scale
+      const nose = x + 56 * scale
       const ahead = Math.min(w - 22 - nose, (item.s - b.s) * zoom)
-      carrot(c, nose + ahead, y - 32 * scale, Math.min(1.3, Math.max(0.45, scale)), time)
+      carrot(c, nose + ahead, y - 46 * scale, Math.min(1.3, Math.max(0.45, scale)), time)
     }
     c.save()
     c.translate(x, y)
@@ -321,7 +322,7 @@ export function meadow(canvas, race) {
       c.shadowColor = '#ffef55'
       c.shadowBlur = 16
     }
-    pony(c, b.id, b.stride, !b.time && b.speed > 1)
+    racehorse(c, b.id, b.stride, !b.time && b.speed > 1, colorFor(b.id))
     if (b.effect) {
       c.strokeStyle = b.effect.color
       c.lineWidth = 3
@@ -344,9 +345,9 @@ export function meadow(canvas, race) {
     if (lane < 62) c.globalAlpha = 0.89
     const labelPos =
       lane < 62
-        ? x + scale * 55 + width < w
-          ? x + scale * 55 + width / 2
-          : x - scale * 68 - width / 2
+        ? x + scale * 60 + width < w
+          ? x + scale * 60 + width / 2
+          : x - scale * 78 - width / 2
         : labelX
     pill(c, labelPos - width / 2, labelY - font - 2, width, font + 7, '#26172be8')
     c.fillStyle = boosted ? '#ffdb69' : b.effect?.color || 'white'
