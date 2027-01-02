@@ -19,7 +19,7 @@ for (const n of [2, 4, 10, 30, 60]) {
     assert.equal(r.carrots.length, 0)
     while (r.finish.length < n && r.time < 90) {
       runGallop(r, step)
-      assert.equal(r.carrots.length, Math.floor((r.time + 1e-9) / 20))
+      assert.equal(r.carrots.length, Math.floor((r.time + 1e-9) / 16))
       for (const shot of r.shots) {
         if (shot.start !== lastCast) {
           assert(shot.start - lastCast >= 0.75)
@@ -42,7 +42,7 @@ for (const n of [2, 4, 10, 30, 60]) {
 }
 
 const snack = createGallop(['A', 'B'], () => 0.1)
-snack.time = 20 - step
+snack.time = 16 - step
 snack.nextCast = 30
 runGallop(snack, step)
 assert.equal(snack.carrots.length, 1)
@@ -58,3 +58,15 @@ assert(Math.abs(lucky.speed / other.speed - 2) < 0.001)
 const end = lucky.boostUntil
 while (snack.time < end + 0.1) runGallop(snack, step)
 assert.equal(lucky.boostUntil, end)
+
+// Equal slices of the random range for every active lane, regardless of place.
+const counts = [0, 0, 0, 0]
+for (let i = 0; i < 300; i++) {
+  const lanes = createGallop(['A', 'B', 'C', 'D'], () => (i + 0.5) / 300)
+  lanes.balls[1].time = 10
+  lanes.balls[2].s = 300
+  lanes.time = lanes.nextCarrot - step
+  runGallop(lanes, step)
+  counts[lanes.carrots.at(-1).id]++
+}
+assert.deepEqual(counts, [100, 0, 100, 100])

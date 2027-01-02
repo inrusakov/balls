@@ -1,6 +1,6 @@
 export const step = 1 / 120
 export const distance = 1000
-const carrotInterval = 20
+const carrotInterval = 16
 export const boostSeconds = 2.5
 export const spells = [
   { name: 'Оглушение', color: '#ffce42', duration: 0.83, speed: 0 },
