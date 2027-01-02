@@ -1,4 +1,8 @@
 import { color, defenses } from './engine.js'
+const hound = new Image()
+const barking = new Image()
+hound.src = new URL('./hound.png', import.meta.url).href
+barking.src = new URL('./hound-bark.png', import.meta.url).href
 const queen = new Image()
 queen.src = new URL('./queen.webp', import.meta.url).href
 const valley = new Image()
@@ -93,12 +97,12 @@ function painter(c) {
     )
     poly([x - 21, y - 77, x - 13, y - 66, x - 21, y - 55, x - 30, y - 66], gold, 1)
   }
-  function castle(w, h, floor) {
+  function castle(w, h, floor, barkAge) {
     const t = w.t,
       base = floor(2) + 22
     const top = Math.max(130, h * 0.28),
       terrace = h * 0.51
-    const size = Math.min(296, terrace - top + 72)
+    const size = Math.min(175, terrace - top + 72)
     stone(-14, top, 116, base - top, '#786d80')
     poly([-22, top, 41, top - 116, 109, top], '#74304b', 4)
     poly([41, top - 116, 65, top, 109, top], '#ac4952')
@@ -115,6 +119,18 @@ function painter(c) {
     stone(-9, terrace, 240, base - terrace, '#9892a2')
     if (queen.naturalWidth)
       c.drawImage(queen, -3, terrace - size + 9, (size * queen.naturalWidth) / queen.naturalHeight, size)
+    const barkingNow = barkAge < 0.34
+    const dog = barkingNow ? barking : hound
+    const lift = barkingNow ? 8 * Math.sin(Math.PI * barkAge / 0.34) : 0
+    const height = 114 + lift + 2 * Math.sin(t * 3)
+    if (dog.naturalWidth) c.drawImage(dog, 94, terrace - height + 2, 94, height)
+    if (barkingNow) {
+      for (const angle of [-0.95, -0.5, -0.05]) {
+        const x = Math.cos(angle), y = Math.sin(angle)
+        const d = 14 + barkAge * 60
+        stroke([173 + d*x, terrace - 91 + d*y, 173 + (d+lift)*x, terrace - 91 + (d+lift)*y], gold, 4)
+      }
+    }
     parapet(0, terrace, 229)
     for (const x of [30, 110]) {
       poly([x, terrace + 34, x + 43, terrace + 34, x + 43, base - 60, x + 21, base - 33, x, base - 60], red)
@@ -335,7 +351,7 @@ function painter(c) {
   }
   return { oval, stroke, castle, cannon, gunBase, fortifications, soldier }
 }
-export function render(canvas, r) {
+export function render(canvas, r, barkAge = Infinity) {
   const c = canvas.getContext('2d')
   const width = canvas.clientWidth,
     height = canvas.clientHeight
@@ -385,7 +401,7 @@ export function render(canvas, r) {
     c.clip()
     c.translate(9 * Math.sin(52 * t) * (1 - collapse), h * 0.88 * collapse ** 2)
   }
-  castle(w, h, floor)
+  castle(w, h, floor, barkAge)
   const g = w.queen
   const [gx, gy] = gunBase(null, g.row, h, lane, scale)
   const angle = visible(g.row) ? Math.atan2(lane(g.row) - gy - 320, g.target - gx) : -0.34

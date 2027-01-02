@@ -21,78 +21,42 @@
 }
 #raidStatus {
   position: absolute;
-  top: 15px;
+  top: clamp(16px, 3vh, 36px);
   left: 50%;
   transform: translateX(-50%);
-  width: min(610px, 65vw);
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 20px;
-  border: 1px solid #ffd69199;
-  border-radius: 20px;
-  color: #fff6e2;
-  background: #211829ed;
-  box-shadow: 0 6px 24px #44243750;
-  font-size: 15px;
+  width: min(45vw, 560px, 100vw - 245px);
+  padding: 4px 8px;
+  border: 2px solid #502834;
+  border-radius: 6px;
+  background: linear-gradient(#fff0a8, #e29737 48%, #9a552b 52%, #ffcc69);
+  box-shadow: 0 3px 0 #482036, 0 5px 9px #28132555;
 }
-#raidStatus > div {
-  min-width: 0;
-}
-#raidStatus > div:last-child {
-  text-align: right;
-}
-#raidStatus strong {
-  display: block;
-  font:
-    650 17px 'Unbounded Variable',
-    sans-serif;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#integrity,
-#company {
-  color: #ffdc91;
-  font-weight: 800;
-}
-#raidClock {
-  font:
-    650 18px 'Unbounded Variable',
-    sans-serif;
-}
-#fortHealth {
-  display: block;
-  height: 9px;
-  width: 100%;
-  margin-top: 5px;
-  accent-color: #ffbf5d;
-  border: none;
-  border-radius: 10px;
-  overflow: hidden;
-}
-#fortHealth::-webkit-progress-bar {
-  background: #594052;
-}
-#fortHealth::-webkit-progress-value {
-  background: linear-gradient(90deg, #eb6241, #ffca61);
-}
-#signal:not(:empty) {
+#raidStatus::before,
+#raidStatus::after {
+  content: '';
   position: absolute;
-  top: 24%;
-  left: 62%;
-  transform: translateX(-50%);
-  color: #fff3bf;
-  text-shadow:
-    0 3px #502537,
-    0 0 12px #401230;
-  font:
-    850 clamp(20px, 3vw, 48px) 'Unbounded Variable',
-    sans-serif;
-  text-align: center;
-  white-space: nowrap;
+  width: 14px;
+  height: 14px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  background: linear-gradient(135deg, #ff9174, #ad1b39 55%, #651332);
+  border: 3px solid #ffdc80;
+  box-shadow: 0 0 0 2px #552834;
 }
+#raidStatus::before { left: -9px; }
+#raidStatus::after { right: -9px; }
+#fortHealth {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: clamp(14px, 2vh, 24px);
+  border: 2px solid #39172a;
+  background: #482238;
+  --fill: linear-gradient(#ffab77, #f34138 38%, #c51c37 65%, #941a39);
+}
+#fortHealth::-webkit-progress-bar { background: transparent; }
+#fortHealth::-webkit-progress-value { background: var(--fill); }
+#fortHealth::-moz-progress-bar { background: var(--fill); }
 .raid .pennant {
   display: inline-block;
   flex: none;
@@ -128,25 +92,6 @@
   #siege {
     bottom: 27dvh;
   }
-  #raidStatus {
-    left: 10px;
-    width: calc(100% - 20px);
-    top: 62px;
-    transform: none;
-    padding: 10px;
-    gap: 7px;
-    border-radius: 14px;
-    font-size: 12px;
-  }
-  #raidStatus strong,
-  #raidClock {
-    font-size: 13px;
-  }
-  #signal:not(:empty) {
-    top: 32%;
-    left: 65%;
-    font-size: clamp(13px, 3.8vw, 22px);
-  }
   .raid.running #live {
     width: 96%;
     left: 2%;
@@ -178,12 +123,6 @@
   }
 }
 @media (max-width: 780px) and (max-height: 540px) {
-  #raidStatus {
-    top: 5px;
-    width: 66%;
-    left: 15%;
-    padding: 5px 9px;
-  }
   #siege {
     bottom: 68px;
   }

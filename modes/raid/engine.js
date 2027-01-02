@@ -73,7 +73,6 @@ export function order(a, b) {
   return b.damage - a.damage || a.tie - b.tie
 }
 function rank(r) {
-  const old = r.ranking[0]
   r.ranking.sort(order)
   r.ranking.forEach((b, i) => {
     if (b.rank !== i + 1) {
@@ -82,7 +81,6 @@ function rank(r) {
       b.rank = i + 1
     }
   })
-  if (old !== r.ranking[0] && old.damage && r.time - (r.wave.pass ?? -5) > 4) r.wave.pass = r.time
 }
 function impact(w, x, row, kind) {
   w.effects.push({ x, row, kind, t: w.t })

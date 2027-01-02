@@ -40,6 +40,7 @@ export function mount(modes) {
     $(id).setAttribute('aria-label', label)
   }
   function soundIcon() {
+    $('sound').setAttribute('aria-pressed', String(!muted))
     icon(
       'sound',
       'M3 9h4l5-4v14l-5-4H3z ' + (muted ? 'M16 10l5 5m0-5-5 5' : 'M16 8q4 4 0 8m3-11q7 7 0 14'),
