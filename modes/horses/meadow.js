@@ -257,11 +257,15 @@ export function meadow(canvas, race) {
   const docked = !mobile && canvas.clientHeight < innerHeight - 60
   const left = mobile || docked ? 0 : 248
   const area = w - left
-  const scale = Math.min(docked ? 2.45 : 1.6, lane / 98, area / 375)
+  const divider = Math.min(1, lane / 140)
+  const sideways = lane < 100
+  const font = Math.min(16, Math.max(10, lane * 0.145))
+  const caption = sideways ? 0 : font + 7
+  const scale = Math.min(docked ? 2.45 : 1.6, (lane - 18 * divider - caption) / 82, area / 375)
   const min = Math.min(...balls.map((b) => b.s))
   const zoom = (area * 0.55) / Math.max(28, lead - min)
   const head = left + area * (0.39 + 0.34 * Math.min(1, lead / 34))
-  const point = (b) => [head + (b.s - lead) * zoom, top + (b.id + 0.5) * lane + scale * 46]
+  const point = (b) => [head + (b.s - lead) * zoom, top + (b.id + 0.5) * lane + (scale * 78 + caption) / 2]
   const scroll = lead * 8
   landscape(c, w, top, p)
   vignette(c, left, w, top, p)
@@ -281,6 +285,35 @@ export function meadow(canvas, race) {
       rect(x + 22, y + lane * 0.38, 6, 2, '#fff6baa0')
       rect(x + 8, y + 1, 30, 1, '#ffecbd')
     }
+  }
+  // The ropes travel with the ground. Keep only the stripe on very narrow lanes.
+  for (let i = 1; i < balls.length; i++) {
+    const y = top + i * lane
+    if (lane < 32) {
+      rect(0, y, w, Math.min(1, lane * 0.06), '#fff4cf')
+      continue
+    }
+    const span = 148
+    c.save()
+    c.translate(-(scroll % span), y)
+    c.scale(1, divider)
+    c.beginPath()
+    c.moveTo(0, -4)
+    for (let x = 0; x < w + span; x += span) c.quadraticCurveTo(x + span / 2, 6, x + span, -4)
+    c.lineWidth = 4
+    c.strokeStyle = '#915332'
+    c.stroke()
+    c.lineWidth = 2.5
+    c.strokeStyle = '#fff5d5'
+    c.stroke()
+    for (let x = 0; x < w + span; x += span) {
+      rect(x - 3, 5, 14, 3, '#83492955')
+      rect(x - 3, -8, 6, 15, '#80432c')
+      rect(x - 2, -8, 3, 14, '#c9854c')
+      rect(x - 3, -8, 6, 2, '#fff0bd')
+      rect(x - 4, -5, 8, 4, '#be4232')
+    }
+    c.restore()
   }
   for (const y of [top - 15, bottom + 1]) {
     rect(0, y + 3, w, 5, '#845439')
@@ -336,15 +369,14 @@ export function meadow(canvas, race) {
     }
     c.restore()
     if (lane < 23) continue
-    const font = Math.min(16, Math.max(10, lane * 0.145))
     c.font = '800 ' + font + 'px "Manrope Variable", sans-serif'
     const title = b.name + (boosted ? '  ×2' : b.effect && lane > 72 ? ' · ' + b.effect.name : '')
     const width = Math.min(area * 0.43, Math.max(46, c.measureText(title).width + 18))
     const labelX = Math.max(left + width / 2 + 2, Math.min(w - width / 2 - 2, x))
-    const labelY = lane < 62 ? y - lane * 0.38 : y - scale * 80
-    if (lane < 62) c.globalAlpha = 0.89
+    const labelY = sideways ? y - lane * 0.38 : y - scale * 80
+    if (sideways) c.globalAlpha = 0.89
     const labelPos =
-      lane < 62
+      sideways
         ? x + scale * 60 + width < w
           ? x + scale * 60 + width / 2
           : x - scale * 78 - width / 2
